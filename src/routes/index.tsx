@@ -111,19 +111,24 @@ function UserMenu() {
 // =============== SETUP ===============
 function SetupScreen() {
   const setupGame = useGame((s) => s.setupGame);
+  const { user } = useAuth();
   const [teamA, setTeamA] = useState("الأسود");
   const [teamB, setTeamB] = useState("النسور");
   const [referee, setReferee] = useState(false);
   const [powerUpsEnabled, setPowerUpsEnabled] = useState(true);
   const [allCats, setAllCats] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [totals, setTotals] = useState<Record<string, number>>({});
+  const [seenByCat, setSeenByCat] = useState<Record<string, number>>({});
 
   useEffect(() => {
     listCategories().then((cs) => {
       setAllCats(cs);
       setSelected(cs.slice(0, 6));
     });
-  }, []);
+    categoryTotals().then(setTotals);
+    if (user) userSeenByCategory(user.id).then(setSeenByCat);
+  }, [user]);
 
   const toggleCat = (c: string) => {
     setSelected((prev) => prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]);
@@ -179,15 +184,34 @@ function SetupScreen() {
       <Card className="bg-card p-6 shadow-gold">
         <h2 className="mb-3 text-2xl font-bold text-gold">اختر الفئات</h2>
         <p className="mb-4 text-sm text-muted-foreground">اختر 3 فئات على الأقل ({selected.length} مختارة)</p>
-        <div className="grid max-h-[420px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+        <div className="grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
           {allCats.map((c) => {
             const on = selected.includes(c);
+            const total = totals[c] ?? 0;
+            const seen = seenByCat[c] ?? 0;
+            const pct = total > 0 ? Math.min(100, Math.round((seen / total) * 100)) : 0;
+            const complete = pct >= 100;
             return (
               <button key={c} onClick={() => toggleCat(c)}
-                className={`rounded-lg border p-3 text-sm font-bold transition-all hover-scale ${
+                className={`relative overflow-hidden rounded-lg border p-3 text-sm font-bold transition-all hover-scale ${
                   on ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-secondary text-foreground hover:border-gold/50"
                 }`}>
-                {c}
+                <div className="flex flex-col items-center gap-1">
+                  <span>{c}</span>
+                  <span className={`text-[10px] font-bold tabular-nums ${
+                    on
+                      ? "text-primary-foreground/85"
+                      : complete ? "text-gold" : "text-muted-foreground"
+                  }`}>
+                    {complete ? "مكتمل ✓" : `${pct}% مُستخدم`}
+                  </span>
+                </div>
+                <div className={`absolute inset-x-0 bottom-0 h-1 ${on ? "bg-primary-foreground/20" : "bg-background/40"}`}>
+                  <div
+                    className={on ? "h-full bg-primary-foreground/70" : "h-full bg-gold-gradient"}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
               </button>
             );
           })}
@@ -270,17 +294,30 @@ function BoardScreen() {
                 <div className="space-y-2">
                   {([200, 400, 600] as Difficulty[]).map((d) => (
                     <div key={d} className="grid grid-cols-2 gap-2">
+                      {/* In RTL: first column (right) = Team A, second column (left) = Team B */}
                       {([0, 1] as const).map((slot) => {
                         const taken = isTaken(c, d, slot);
+                        const slotColor = slot === 0 ? "var(--team-a)" : "var(--team-b)";
+                        const teamLabel = slot === 0 ? teamA.name : teamB.name;
                         return (
                           <button
                             key={slot}
                             disabled={taken || loading}
                             onClick={() => handlePick(c, d, slot)}
+                            title={teamLabel}
+                            style={
+                              taken
+                                ? undefined
+                                : {
+                                    borderColor: slotColor,
+                                    backgroundImage: `linear-gradient(135deg, color-mix(in oklab, ${slotColor} 75%, white 5%), ${slotColor}, color-mix(in oklab, ${slotColor} 70%, black 20%))`,
+                                    boxShadow: `0 8px 24px -8px color-mix(in oklab, ${slotColor} 60%, transparent)`,
+                                  }
+                            }
                             className={`rounded-lg border-2 py-2.5 text-base font-black transition-all ${
                               taken
                                 ? "cursor-not-allowed border-muted bg-muted/30 text-muted-foreground line-through"
-                                : "border-gold/60 bg-gold-gradient text-primary-foreground hover:scale-105 hover:shadow-gold-lg shadow-gold active:scale-95"
+                                : "text-white hover:scale-105 active:scale-95"
                             }`}
                           >
                             {d}
