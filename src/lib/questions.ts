@@ -57,6 +57,34 @@ export async function listCategories(): Promise<string[]> {
   return Array.from(new Set(data.map((r) => r.category as string))).sort();
 }
 
+// Returns map of category -> total questions in DB
+export async function categoryTotals(): Promise<Record<string, number>> {
+  const { data } = await supabase.from("questions").select("category");
+  if (!data) return {};
+  const totals: Record<string, number> = {};
+  for (const r of data) {
+    const c = r.category as string;
+    totals[c] = (totals[c] ?? 0) + 1;
+  }
+  return totals;
+}
+
+// Returns map of category -> seen count for the user
+export async function userSeenByCategory(userId: string): Promise<Record<string, number>> {
+  const { data } = await supabase
+    .from("seen_questions")
+    .select("question_id, questions!inner(category)")
+    .eq("user_id", userId);
+  if (!data) return {};
+  const counts: Record<string, number> = {};
+  for (const r of data as Array<{ questions: { category: string } | { category: string }[] }>) {
+    const q = r.questions;
+    const cat = Array.isArray(q) ? q[0]?.category : q?.category;
+    if (cat) counts[cat] = (counts[cat] ?? 0) + 1;
+  }
+  return counts;
+}
+
 export async function resetSeenQuestions(userId: string): Promise<void> {
   await supabase.from("seen_questions").delete().eq("user_id", userId);
 }
