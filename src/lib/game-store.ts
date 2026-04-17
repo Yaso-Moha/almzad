@@ -162,15 +162,17 @@ export const useGame = create<GameState>()(
       },
 
       pickCell: (category, difficulty, slot, question) => {
+        // Bid starts at (min_count - 1) so the first valid bid equals min_count
+        const start = Math.max(0, (question.min_count ?? 1) - 1);
         set({
           phase: "bidding",
           currentCategory: category,
           currentDifficulty: difficulty,
           currentSlot: slot,
           currentQuestion: question,
-          currentBid: 0,
+          currentBid: start,
           currentBidder: undefined,
-          bidStartingMin: 0,
+          bidStartingMin: start,
           activePowerUps: { double: false, minusTwo: false, freeze: false },
           revealedAnswers: [],
           achievedCount: 0,
