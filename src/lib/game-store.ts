@@ -104,6 +104,7 @@ interface GameState {
     powerUpsEnabled: boolean;
   }) => void;
   pickCell: (category: string, difficulty: Difficulty, slot: 0 | 1, question: Question) => void;
+  replaceCurrentQuestion: (question: Question) => void;
   goBackToBoard: () => void;
   placeBid: (team: TeamId, value: number) => void;
   togglePowerUp: (team: TeamId, key: keyof PowerUps) => void;
