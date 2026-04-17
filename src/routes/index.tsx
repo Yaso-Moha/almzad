@@ -468,9 +468,11 @@ function BiddingScreen() {
             <ArrowRight className="h-4 w-4" /> رجوع للوحة
           </Button>
         </div>
-        <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">{currentQuestion.prompt}</h2>
+        <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">
+          {currentQuestion.prompt} <span className="text-gold-soft">(عدد {currentQuestion.min_count})</span>
+        </h2>
         <p className="mb-6 text-sm text-muted-foreground">
-          كم إجابة يستطيع فريقك ذكرها؟ زايدوا بالقدر الذي تريدون — والفريق الذي يحقق مزاده يفوز بالنقاط!
+          الحد الأدنى للإجابات هو <span className="font-bold text-gold">{currentQuestion.min_count}</span>. أول فريق يضع مزاد ≥ {currentQuestion.min_count} يستطيع البدء — وكل من يزايد أعلى يأخذ الدور.
         </p>
 
         <div className="mb-6 flex items-center justify-center gap-4">
