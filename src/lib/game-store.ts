@@ -38,6 +38,7 @@ export interface Team {
 export interface PickedCell {
   category: string;
   difficulty: Difficulty;
+  slot: 0 | 1;
   takenBy?: TeamId;
 }
 
@@ -77,13 +78,13 @@ interface GameState {
   refereeMode: boolean;
   powerUpsEnabled: boolean;
   roundsPlayed: number;
-  maxRounds: number;
   takenCells: PickedCell[];
 
   phase: Phase;
   currentQuestion?: Question;
   currentDifficulty?: Difficulty;
   currentCategory?: string;
+  currentSlot?: 0 | 1;
   currentBid: number;
   currentBidder?: TeamId;
   bidStartingMin: number;
@@ -100,12 +101,10 @@ interface GameState {
     categories: string[];
     refereeMode: boolean;
     powerUpsEnabled: boolean;
-    maxRounds: number;
   }) => void;
-  pickCell: (category: string, difficulty: Difficulty, question: Question) => void;
+  pickCell: (category: string, difficulty: Difficulty, slot: 0 | 1, question: Question) => void;
   goBackToBoard: () => void;
   placeBid: (team: TeamId, value: number) => void;
-  passBid: (team: TeamId) => void;
   togglePowerUp: (team: TeamId, key: keyof PowerUps) => void;
   startPlaying: () => void;
   toggleAnswer: (idx: number) => void;
@@ -134,7 +133,6 @@ export const useGame = create<GameState>()(
       refereeMode: false,
       powerUpsEnabled: true,
       roundsPlayed: 0,
-      maxRounds: 8,
       takenCells: [],
 
       phase: "setup",
@@ -147,14 +145,13 @@ export const useGame = create<GameState>()(
 
       matchHistory: [],
 
-      setupGame: ({ teamAName, teamBName, categories, refereeMode, powerUpsEnabled, maxRounds }) => {
+      setupGame: ({ teamAName, teamBName, categories, refereeMode, powerUpsEnabled }) => {
         set({
           teamA: initialTeam("A", teamAName || "الفريق الأول"),
           teamB: initialTeam("B", teamBName || "الفريق الثاني"),
           selectedCategories: categories,
           refereeMode,
           powerUpsEnabled,
-          maxRounds,
           turn: "A",
           roundsPlayed: 0,
           takenCells: [],
@@ -163,15 +160,16 @@ export const useGame = create<GameState>()(
         });
       },
 
-      pickCell: (category, difficulty, question) => {
+      pickCell: (category, difficulty, slot, question) => {
         set({
           phase: "bidding",
           currentCategory: category,
           currentDifficulty: difficulty,
+          currentSlot: slot,
           currentQuestion: question,
           currentBid: 0,
           currentBidder: undefined,
-          bidStartingMin: 0, // المزاد يبدأ من 0
+          bidStartingMin: 0,
           activePowerUps: { double: false, minusTwo: false, freeze: false },
           revealedAnswers: [],
           achievedCount: 0,
@@ -179,11 +177,11 @@ export const useGame = create<GameState>()(
       },
 
       goBackToBoard: () => {
-        // العودة دون احتساب الجولة أو وضع علامة على الخلية
         set({
           phase: "board",
           currentCategory: undefined,
           currentDifficulty: undefined,
+          currentSlot: undefined,
           currentQuestion: undefined,
           currentBid: 0,
           currentBidder: undefined,
@@ -197,14 +195,6 @@ export const useGame = create<GameState>()(
         const { currentBid } = get();
         if (value <= currentBid) return;
         set({ currentBid: value, currentBidder: team });
-      },
-
-      passBid: (team) => {
-        const { currentBidder } = get();
-        const winner: TeamId = team === "A" ? "B" : "A";
-        const finalBidder = currentBidder ?? winner;
-        const finalBid = Math.max(get().currentBid, 1);
-        set({ currentBidder: finalBidder, currentBid: finalBid });
       },
 
       togglePowerUp: (team, key) => {
@@ -275,12 +265,17 @@ export const useGame = create<GameState>()(
       reveal: () => set({ phase: "reveal" }),
 
       nextRound: () => {
-        const { roundsPlayed, maxRounds, currentCategory, currentDifficulty, takenCells, turn } = get();
-        const newTaken = currentCategory && currentDifficulty
-          ? [...takenCells, { category: currentCategory, difficulty: currentDifficulty }]
+        const { roundsPlayed, currentCategory, currentDifficulty, currentSlot, takenCells, turn, selectedCategories } = get();
+        const newTaken = currentCategory && currentDifficulty && currentSlot !== undefined
+          ? [...takenCells, { category: currentCategory, difficulty: currentDifficulty, slot: currentSlot }]
           : takenCells;
         const next = roundsPlayed + 1;
-        if (next >= maxRounds) {
+
+        // Total cells available = categories × 3 difficulties × 2 slots
+        const totalCells = selectedCategories.length * 6;
+        const allDone = newTaken.length >= totalCells;
+
+        if (allDone) {
           const a = get().teamA, b = get().teamB;
           const winner: TeamId | "tie" = a.score > b.score ? "A" : b.score > a.score ? "B" : "tie";
           const entry: MatchHistoryEntry = {
@@ -307,6 +302,7 @@ export const useGame = create<GameState>()(
             turn: turn === "A" ? "B" : "A",
             currentCategory: undefined,
             currentDifficulty: undefined,
+            currentSlot: undefined,
             currentQuestion: undefined,
             currentBid: 0,
             currentBidder: undefined,
@@ -317,7 +313,24 @@ export const useGame = create<GameState>()(
         }
       },
 
-      endMatch: () => set({ phase: "finished" }),
+      endMatch: () => {
+        const a = get().teamA, b = get().teamB;
+        const winner: TeamId | "tie" = a.score > b.score ? "A" : b.score > a.score ? "B" : "tie";
+        const entry: MatchHistoryEntry = {
+          id: crypto.randomUUID(),
+          date: Date.now(),
+          teamAName: a.name,
+          teamBName: b.name,
+          scoreA: a.score,
+          scoreB: b.score,
+          winner,
+          rounds: get().roundsPlayed,
+        };
+        set({
+          phase: "finished",
+          matchHistory: [entry, ...get().matchHistory].slice(0, 50),
+        });
+      },
 
       exitMatch: () => set({
         phase: "setup",
@@ -328,6 +341,7 @@ export const useGame = create<GameState>()(
         teamB: initialTeam("B", "الفريق الثاني"),
         currentCategory: undefined,
         currentDifficulty: undefined,
+        currentSlot: undefined,
         currentQuestion: undefined,
         currentBid: 0,
         currentBidder: undefined,
@@ -345,6 +359,7 @@ export const useGame = create<GameState>()(
         teamB: initialTeam("B", "الفريق الثاني"),
         currentCategory: undefined,
         currentDifficulty: undefined,
+        currentSlot: undefined,
         currentQuestion: undefined,
         currentBid: 0,
         currentBidder: undefined,
