@@ -10,7 +10,7 @@ import { useAuth, signOut } from "@/lib/auth";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
-  Eye, Play, Flag, Plus, Pencil,
+  Eye, Play, Flag, Plus, Pencil, Shuffle,
 } from "lucide-react";
 import { CategoryIcon } from "@/lib/category-icons";
 
@@ -442,11 +442,15 @@ function BiddingScreen() {
   const startPlaying = useGame((s) => s.startPlaying);
   const activePowerUps = useGame((s) => s.activePowerUps);
   const goBackToBoard = useGame((s) => s.goBackToBoard);
+  const replaceCurrentQuestion = useGame((s) => s.replaceCurrentQuestion);
+  const { user } = useAuth();
 
   const [customA, setCustomA] = useState("");
   const [customB, setCustomB] = useState("");
+  const [swapping, setSwapping] = useState(false);
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
 
-  if (!currentQuestion || !currentDifficulty) return null;
+  if (!currentQuestion || !currentDifficulty || !currentCategory) return null;
 
   const bidBy = (team: TeamId, by: number) => placeBid(team, currentBid + by);
   const bidCustom = (team: TeamId, raw: string) => {
@@ -455,24 +459,49 @@ function BiddingScreen() {
     if (team === "A") setCustomA(""); else setCustomB("");
   };
 
+  const handleSwap = async () => {
+    if (swapping) return;
+    setSwapping(true);
+    try {
+      const exclude = [...skippedIds, currentQuestion.id];
+      const q = await fetchQuestion(currentCategory, currentDifficulty, user?.id ?? null, exclude);
+      if (q) {
+        setSkippedIds(exclude);
+        replaceCurrentQuestion(q);
+      } else {
+        alert("لا توجد أسئلة جديدة لاستبدالها في هذه الفئة/الصعوبة.");
+      }
+    } finally {
+      setSwapping(false);
+    }
+  };
+
   return (
     <div className="space-y-4 animate-fade-in">
       <ScoreBar />
 
       <Card className="bg-card p-6 shadow-gold-lg">
-        <div className="mb-3 flex items-center justify-between text-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="rounded-full bg-secondary px-3 py-1 text-muted-foreground">
             {currentCategory} • صعوبة {currentDifficulty}
           </span>
-          <Button onClick={goBackToBoard} variant="outline" size="sm" className="gap-2 hover-scale">
-            <ArrowRight className="h-4 w-4" /> رجوع للوحة
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={handleSwap} disabled={swapping} variant="outline" size="sm" className="gap-2 hover-scale">
+              <Shuffle className="h-4 w-4" /> {swapping ? "..." : "تغيير السؤال"}
+            </Button>
+            <Button onClick={goBackToBoard} variant="outline" size="sm" className="gap-2 hover-scale">
+              <ArrowRight className="h-4 w-4" /> رجوع للوحة
+            </Button>
+          </div>
         </div>
         <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">
-          {currentQuestion.prompt} <span className="text-gold-soft">(عدد {currentQuestion.min_count})</span>
+          {currentQuestion.prompt}
+          {currentQuestion.is_limited && currentQuestion.min_count > 0 && (
+            <span className="text-gold-soft"> (عدد {currentQuestion.min_count})</span>
+          )}
         </h2>
         <p className="mb-6 text-sm text-muted-foreground">
-          الحد الأدنى للإجابات هو <span className="font-bold text-gold">{currentQuestion.min_count}</span>. أول فريق يضع مزاد ≥ {currentQuestion.min_count} يستطيع البدء — وكل من يزايد أعلى يأخذ الدور.
+          ابدأ المزايدة من 0 — كل فريق يضع عدد الإجابات التي يستطيع تقديمها، وأعلى مزاد يأخذ الدور.
         </p>
 
         <div className="mb-6 flex items-center justify-center gap-4">
@@ -610,7 +639,10 @@ function PlayingScreen() {
           </div>
         </div>
         <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">
-          {currentQuestion.prompt} <span className="text-gold-soft">(عدد {currentQuestion.min_count})</span>
+          {currentQuestion.prompt}
+          {currentQuestion.is_limited && currentQuestion.min_count > 0 && (
+            <span className="text-gold-soft"> (عدد {currentQuestion.min_count})</span>
+          )}
         </h2>
         <div className="mb-4 text-sm text-muted-foreground">
           المطلوب: <span className="font-black text-gold">{target}</span> إجابات

@@ -12,6 +12,7 @@ export interface Question {
   prompt: string;
   answers: string[];
   min_count: number;
+  is_limited?: boolean;
 }
 
 export interface PowerUps {
@@ -103,6 +104,7 @@ interface GameState {
     powerUpsEnabled: boolean;
   }) => void;
   pickCell: (category: string, difficulty: Difficulty, slot: 0 | 1, question: Question) => void;
+  replaceCurrentQuestion: (question: Question) => void;
   goBackToBoard: () => void;
   placeBid: (team: TeamId, value: number) => void;
   togglePowerUp: (team: TeamId, key: keyof PowerUps) => void;
@@ -162,8 +164,8 @@ export const useGame = create<GameState>()(
       },
 
       pickCell: (category, difficulty, slot, question) => {
-        // Bid starts at (min_count - 1) so the first valid bid equals min_count
-        const start = Math.max(0, (question.min_count ?? 1) - 1);
+        // For limited questions (e.g., 7 wonders), start near the cap; otherwise start at 0
+        const start = question.is_limited ? Math.max(0, (question.min_count ?? 1) - 1) : 0;
         set({
           phase: "bidding",
           currentCategory: category,
@@ -174,6 +176,15 @@ export const useGame = create<GameState>()(
           currentBidder: undefined,
           bidStartingMin: start,
           activePowerUps: { double: false, minusTwo: false, freeze: false },
+          revealedAnswers: [],
+          achievedCount: 0,
+        });
+      },
+
+      // Replace the current question (mid-game change) without affecting bids/scores
+      replaceCurrentQuestion: (question) => {
+        set({
+          currentQuestion: question,
           revealedAnswers: [],
           achievedCount: 0,
         });
