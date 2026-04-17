@@ -114,6 +114,7 @@ interface GameState {
   endMatch: () => void;
   exitMatch: () => void;
   resetAll: () => void;
+  adjustScore: (team: TeamId, delta: number) => void;
 }
 
 const initialTeam = (id: TeamId, name: string): Team => ({
@@ -161,15 +162,17 @@ export const useGame = create<GameState>()(
       },
 
       pickCell: (category, difficulty, slot, question) => {
+        // Bid starts at (min_count - 1) so the first valid bid equals min_count
+        const start = Math.max(0, (question.min_count ?? 1) - 1);
         set({
           phase: "bidding",
           currentCategory: category,
           currentDifficulty: difficulty,
           currentSlot: slot,
           currentQuestion: question,
-          currentBid: 0,
+          currentBid: start,
           currentBidder: undefined,
-          bidStartingMin: 0,
+          bidStartingMin: start,
           activePowerUps: { double: false, minusTwo: false, freeze: false },
           revealedAnswers: [],
           achievedCount: 0,
@@ -230,7 +233,7 @@ export const useGame = create<GameState>()(
       finishRound: (success) => {
         const {
           currentBidder, currentBid, currentDifficulty, currentCategory,
-          activePowerUps, teamA, teamB,
+          activePowerUps, teamA, teamB, achievedCount,
         } = get();
         if (!currentBidder || !currentDifficulty || !currentCategory) return;
         const points = currentDifficulty * (activePowerUps.double ? 2 : 1);
@@ -242,9 +245,13 @@ export const useGame = create<GameState>()(
           else nextB = { ...teamB, score: teamB.score + points };
           winner = currentBidder;
         } else {
+          // Fair penalty: if achieved >= half the bid, opponent gets only half;
+          // if below half, opponent gets full points (anti-abuse).
           const opp: TeamId = currentBidder === "A" ? "B" : "A";
-          if (opp === "A") nextA = { ...teamA, score: teamA.score + Math.floor(points / 2) };
-          else nextB = { ...teamB, score: teamB.score + Math.floor(points / 2) };
+          const reachedHalf = achievedCount * 2 >= currentBid;
+          const oppGain = reachedHalf ? Math.floor(points / 2) : points;
+          if (opp === "A") nextA = { ...teamA, score: teamA.score + oppGain };
+          else nextB = { ...teamB, score: teamB.score + oppGain };
           winner = opp;
         }
         set({
@@ -367,6 +374,13 @@ export const useGame = create<GameState>()(
         achievedCount: 0,
         activePowerUps: { double: false, minusTwo: false, freeze: false },
       }),
+
+      adjustScore: (team, delta) => {
+        const t = team === "A" ? get().teamA : get().teamB;
+        const updated: Team = { ...t, score: Math.max(0, t.score + delta) };
+        if (team === "A") set({ teamA: updated });
+        else set({ teamB: updated });
+      },
     }),
     {
       name: "mazad-game",

@@ -25,19 +25,17 @@ export async function fetchQuestion(
     seenIds = (seen ?? []).map((s) => s.question_id as string);
   }
 
+  // Strict: never repeat questions for the same user, even if pool exhausted
   const unseen = pool.filter((q) => !seenIds.includes(q.id));
-  const arr = unseen.length > 0 ? unseen : pool; // fallback إن استنفدت
+  if (unseen.length === 0) return null;
 
-  const pick = arr[Math.floor(Math.random() * arr.length)];
+  const pick = unseen[Math.floor(Math.random() * unseen.length)];
 
-  // mark as seen for this user
+  // mark as seen for this user (fire-and-forget — do not block the UI)
   if (userId) {
-    await supabase
+    void supabase
       .from("seen_questions")
       .insert({ user_id: userId, question_id: pick.id })
-      // ignore conflict (already seen)
-      .select()
-      .maybeSingle()
       .then(() => undefined, () => undefined);
   }
 
