@@ -256,10 +256,13 @@ function BoardScreen() {
   const handlePick = async (c: string, d: Difficulty, slot: 0 | 1) => {
     if (isTaken(c, d, slot) || loading) return;
     setLoading(true);
-    const q = await fetchQuestion(c, d, user?.id ?? null);
-    setLoading(false);
-    if (q) pickCell(c, d, slot, q);
-    else alert("لا توجد أسئلة متاحة في هذه الفئة بهذه الصعوبة.");
+    try {
+      const q = await fetchQuestion(c, d, user?.id ?? null);
+      if (q) pickCell(c, d, slot, q);
+      else alert("انتهت الأسئلة الجديدة في هذه الفئة لهذه الصعوبة. اختر فئة أخرى أو أعد تعيين الأسئلة المشاهدة من قائمة المستخدم.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const turnTeam = turn === "A" ? teamA : teamB;
@@ -346,23 +349,80 @@ function ScoreBar() {
   const teamA = useGame((s) => s.teamA);
   const teamB = useGame((s) => s.teamB);
   const turn = useGame((s) => s.turn);
+  const adjustScore = useGame((s) => s.adjustScore);
   return (
     <div className="grid grid-cols-2 gap-3">
-      <TeamCard team={teamA} active={turn === "A"} color="var(--team-a)" />
-      <TeamCard team={teamB} active={turn === "B"} color="var(--team-b)" />
+      <TeamCard team={teamA} active={turn === "A"} color="var(--team-a)" onAdjust={(d) => adjustScore("A", d)} />
+      <TeamCard team={teamB} active={turn === "B"} color="var(--team-b)" onAdjust={(d) => adjustScore("B", d)} />
     </div>
   );
 }
-function TeamCard({ team, active, color }: { team: { name: string; score: number }; active: boolean; color: string }) {
+function TeamCard({ team, active, color, onAdjust }: { team: { name: string; score: number }; active: boolean; color: string; onAdjust: (delta: number) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState("");
   return (
     <Card className="bg-card p-4 transition-all" style={{ borderColor: color, borderWidth: active ? 2 : 1 }}>
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <div className="text-xs text-muted-foreground">{active ? "الدور الحالي" : "الفريق"}</div>
-          <div className="text-lg font-bold" style={{ color }}>{team.name}</div>
+          <div className="text-lg font-bold truncate" style={{ color }}>{team.name}</div>
         </div>
-        <div className="text-3xl font-black text-gold transition-all">{team.score}</div>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => onAdjust(-50)}
+            className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-destructive/50 hover:text-destructive transition-colors"
+            title="-50"
+            aria-label="إنقاص النقاط"
+          >
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+          <div className="text-3xl font-black text-gold tabular-nums">{team.score}</div>
+          <button
+            onClick={() => onAdjust(50)}
+            className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-gold/60 hover:text-gold transition-colors"
+            title="+50"
+            aria-label="زيادة النقاط"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+          <button
+            onClick={() => { setEditing((v) => !v); setVal(""); }}
+            className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-gold/60 hover:text-gold transition-colors"
+            title="تعديل النقاط"
+            aria-label="تعديل النقاط"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
+      {editing && (
+        <div className="mt-2 flex items-center gap-2 animate-fade-in">
+          <Input
+            type="number"
+            inputMode="numeric"
+            placeholder="مثال: 100 أو -100"
+            value={val}
+            onChange={(e) => setVal(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                const n = parseInt(val, 10);
+                if (Number.isFinite(n)) { onAdjust(n); setEditing(false); setVal(""); }
+              }
+            }}
+            className="h-8 bg-background"
+          />
+          <Button
+            size="sm"
+            onClick={() => {
+              const n = parseInt(val, 10);
+              if (Number.isFinite(n)) { onAdjust(n); setEditing(false); setVal(""); }
+            }}
+            className="h-8 bg-gold-gradient text-primary-foreground"
+          >
+            تطبيق
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }
