@@ -2,37 +2,53 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Difficulty, Question } from "./game-store";
 
+// Simple in-memory caches (per page session) to speed up repeat fetches
+let _allQuestionsCache: { rows: Array<{ id: string; category: string; difficulty: number; prompt: string; answers: unknown; min_count: number; is_limited: boolean }>; at: number } | null = null;
+let _seenCache: { userId: string; ids: Set<string>; at: number } | null = null;
+
+const CACHE_TTL = 60_000; // 1 min
+
+async function getAllQuestions() {
+  const now = Date.now();
+  if (_allQuestionsCache && now - _allQuestionsCache.at < CACHE_TTL) return _allQuestionsCache.rows;
+  const { data } = await supabase
+    .from("questions")
+    .select("id,category,difficulty,prompt,answers,min_count,is_limited");
+  _allQuestionsCache = { rows: (data ?? []) as typeof _allQuestionsCache extends infer T ? (T extends { rows: infer R } ? R : never) : never, at: now };
+  return _allQuestionsCache.rows;
+}
+
+async function getSeenIds(userId: string): Promise<Set<string>> {
+  const now = Date.now();
+  if (_seenCache && _seenCache.userId === userId && now - _seenCache.at < CACHE_TTL) return _seenCache.ids;
+  const { data } = await supabase
+    .from("seen_questions")
+    .select("question_id")
+    .eq("user_id", userId);
+  const ids = new Set<string>((data ?? []).map((s) => s.question_id as string));
+  _seenCache = { userId, ids, at: now };
+  return ids;
+}
+
 export async function fetchQuestion(
   category: string,
   difficulty: Difficulty,
   userId: string | null,
+  excludeIds: string[] = [],
 ): Promise<Question | null> {
-  const { data: pool } = await supabase
-    .from("questions")
-    .select("id,category,difficulty,prompt,answers,min_count")
-    .eq("category", category)
-    .eq("difficulty", difficulty);
+  const all = await getAllQuestions();
+  const pool = all.filter((q) => q.category === category && q.difficulty === difficulty);
+  if (pool.length === 0) return null;
 
-  if (!pool || pool.length === 0) return null;
-
-  // get user's seen IDs from DB
-  let seenIds: string[] = [];
-  if (userId) {
-    const { data: seen } = await supabase
-      .from("seen_questions")
-      .select("question_id")
-      .eq("user_id", userId);
-    seenIds = (seen ?? []).map((s) => s.question_id as string);
-  }
-
-  // Strict: never repeat questions for the same user, even if pool exhausted
-  const unseen = pool.filter((q) => !seenIds.includes(q.id));
+  const seenIds = userId ? await getSeenIds(userId) : new Set<string>();
+  const exclude = new Set(excludeIds);
+  const unseen = pool.filter((q) => !seenIds.has(q.id) && !exclude.has(q.id));
   if (unseen.length === 0) return null;
 
   const pick = unseen[Math.floor(Math.random() * unseen.length)];
 
-  // mark as seen for this user (fire-and-forget — do not block the UI)
   if (userId) {
+    seenIds.add(pick.id);
     void supabase
       .from("seen_questions")
       .insert({ user_id: userId, question_id: pick.id })
@@ -46,38 +62,29 @@ export async function fetchQuestion(
     prompt: pick.prompt,
     answers: Array.isArray(pick.answers) ? (pick.answers as string[]) : [],
     min_count: pick.min_count,
+    is_limited: !!pick.is_limited,
   };
 }
 
 export async function listCategories(): Promise<string[]> {
-  const { data } = await supabase.from("questions").select("category");
-  if (!data) return [];
-  return Array.from(new Set(data.map((r) => r.category as string))).sort();
+  const all = await getAllQuestions();
+  return Array.from(new Set(all.map((r) => r.category))).sort();
 }
 
-// Returns map of category -> total questions in DB
 export async function categoryTotals(): Promise<Record<string, number>> {
-  const { data } = await supabase.from("questions").select("category");
-  if (!data) return {};
+  const all = await getAllQuestions();
   const totals: Record<string, number> = {};
-  for (const r of data) {
-    const c = r.category as string;
-    totals[c] = (totals[c] ?? 0) + 1;
-  }
+  for (const r of all) totals[r.category] = (totals[r.category] ?? 0) + 1;
   return totals;
 }
 
-// Returns map of category -> seen count for the user
 export async function userSeenByCategory(userId: string): Promise<Record<string, number>> {
-  const { data } = await supabase
-    .from("seen_questions")
-    .select("question_id, questions!inner(category)")
-    .eq("user_id", userId);
-  if (!data) return {};
+  const all = await getAllQuestions();
+  const seen = await getSeenIds(userId);
+  const byId = new Map(all.map((r) => [r.id, r.category]));
   const counts: Record<string, number> = {};
-  for (const r of data as Array<{ questions: { category: string } | { category: string }[] }>) {
-    const q = r.questions;
-    const cat = Array.isArray(q) ? q[0]?.category : q?.category;
+  for (const id of seen) {
+    const cat = byId.get(id);
     if (cat) counts[cat] = (counts[cat] ?? 0) + 1;
   }
   return counts;
@@ -85,4 +92,5 @@ export async function userSeenByCategory(userId: string): Promise<Record<string,
 
 export async function resetSeenQuestions(userId: string): Promise<void> {
   await supabase.from("seen_questions").delete().eq("user_id", userId);
+  _seenCache = null;
 }
