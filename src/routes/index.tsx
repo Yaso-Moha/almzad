@@ -609,7 +609,9 @@ function PlayingScreen() {
             )}
           </div>
         </div>
-        <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">{currentQuestion.prompt}</h2>
+        <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">
+          {currentQuestion.prompt} <span className="text-gold-soft">(عدد {currentQuestion.min_count})</span>
+        </h2>
         <div className="mb-4 text-sm text-muted-foreground">
           المطلوب: <span className="font-black text-gold">{target}</span> إجابات
           {activePowerUps.double && <span className="mr-2 text-gold">• ×2 نقاط</span>}
