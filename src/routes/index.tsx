@@ -184,7 +184,7 @@ function SetupScreen() {
       <Card className="bg-card p-6 shadow-gold">
         <h2 className="mb-3 text-2xl font-bold text-gold">اختر الفئات</h2>
         <p className="mb-4 text-sm text-muted-foreground">اختر 3 فئات على الأقل ({selected.length} مختارة)</p>
-        <div className="grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+        <div className="scrollbar-hidden grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto overflow-x-hidden sm:grid-cols-3">
           {allCats.map((c) => {
             const on = selected.includes(c);
             const total = totals[c] ?? 0;
