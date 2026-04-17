@@ -10,8 +10,9 @@ import { useAuth, signOut } from "@/lib/auth";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
-  Eye, Play, Flag,
+  Eye, Play, Flag, Plus, Pencil,
 } from "lucide-react";
+import { CategoryIcon } from "@/lib/category-icons";
 
 export const Route = createFileRoute("/")({
   component: GamePage,
@@ -184,7 +185,7 @@ function SetupScreen() {
       <Card className="bg-card p-6 shadow-gold">
         <h2 className="mb-3 text-2xl font-bold text-gold">اختر الفئات</h2>
         <p className="mb-4 text-sm text-muted-foreground">اختر 3 فئات على الأقل ({selected.length} مختارة)</p>
-        <div className="scrollbar-hidden grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto overflow-x-hidden sm:grid-cols-3">
+        <div className="scrollbar-hidden grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto overflow-x-hidden touch-pan-y sm:grid-cols-3">
           {allCats.map((c) => {
             const on = selected.includes(c);
             const total = totals[c] ?? 0;
@@ -196,8 +197,9 @@ function SetupScreen() {
                 className={`relative overflow-hidden rounded-lg border p-3 text-sm font-bold transition-all hover-scale ${
                   on ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-secondary text-foreground hover:border-gold/50"
                 }`}>
-                <div className="flex flex-col items-center gap-1">
-                  <span>{c}</span>
+                <div className="flex flex-col items-center gap-1.5">
+                  <CategoryIcon name={c} size={20} />
+                  <span className="leading-tight">{c}</span>
                   <span className={`text-[10px] font-bold tabular-nums ${
                     on
                       ? "text-primary-foreground/85"
@@ -282,7 +284,10 @@ function BoardScreen() {
             return (
               <div key={c} className="rounded-xl border border-border bg-background/40 p-4 transition-all hover:border-gold/50 hover:shadow-gold">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="text-base font-black text-foreground">{c}</div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CategoryIcon name={c} size={18} />
+                    <div className="text-base font-black text-foreground truncate">{c}</div>
+                  </div>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${complete ? "bg-gold-gradient text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
                     {complete ? "مكتمل ✓" : `${pct}%`}
                   </span>
