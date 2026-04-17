@@ -1,15 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useGame, type Difficulty, type TeamId, type Question } from "@/lib/game-store";
-import { fetchQuestion, listCategories, resetSeenQuestions } from "@/lib/questions";
+import { fetchQuestion, listCategories, resetSeenQuestions, categoryTotals, userSeenByCategory } from "@/lib/questions";
 import { useAuth, signOut } from "@/lib/auth";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
+  Eye, Play, Flag,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -38,7 +39,7 @@ function GamePage() {
     <div className="min-h-screen px-4 py-6 md:px-8">
       <header className="mx-auto mb-6 flex max-w-7xl items-center justify-between animate-fade-in">
         <div className="flex items-center gap-3">
-          <Crown className="h-8 w-8 text-gold animate-pulse-gold" />
+          <Crown className="h-8 w-8 text-gold" />
           <h1 className="text-3xl font-black text-gold-gradient md:text-4xl">المَزاد</h1>
         </div>
         <div className="flex items-center gap-2">
@@ -114,7 +115,6 @@ function SetupScreen() {
   const [teamB, setTeamB] = useState("النسور");
   const [referee, setReferee] = useState(false);
   const [powerUpsEnabled, setPowerUpsEnabled] = useState(true);
-  const [maxRounds, setMaxRounds] = useState(8);
   const [allCats, setAllCats] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -131,7 +131,7 @@ function SetupScreen() {
 
   const start = () => {
     if (selected.length < 3) return;
-    setupGame({ teamAName: teamA, teamBName: teamB, categories: selected, refereeMode: referee, powerUpsEnabled, maxRounds });
+    setupGame({ teamAName: teamA, teamBName: teamB, categories: selected, refereeMode: referee, powerUpsEnabled });
   };
 
   return (
@@ -141,7 +141,7 @@ function SetupScreen() {
           <Sparkles className="h-6 w-6" /> إعداد اللعبة
         </h2>
         <p className="mb-5 text-sm text-muted-foreground">
-          المزاد لعبة بين فريقين: تختارون فئة وصعوبة، ثم تتزايدون على عدد الإجابات. الفريق الذي يحقق مزاده يأخذ النقاط!
+          المزاد لعبة بين فريقين: تختارون فئة وصعوبة، ثم تتزايدون على عدد الإجابات. الفريق الذي يحقق مزاده يأخذ النقاط — وتنتهي اللعبة عند انتهاء الأسئلة أو بضغط "إنهاء المباراة".
         </p>
 
         <div className="space-y-4">
@@ -153,29 +153,6 @@ function SetupScreen() {
             <div>
               <Label className="text-foreground">اسم الفريق الثاني</Label>
               <Input value={teamB} onChange={(e) => setTeamB(e.target.value)} className="mt-1 bg-background" />
-            </div>
-          </div>
-
-          <div>
-            <Label className="text-foreground">عدد الجولات</Label>
-            <div className="mt-2 grid grid-cols-4 gap-2">
-              {[6, 8, 10, 12].map((n) => {
-                const on = maxRounds === n;
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setMaxRounds(n)}
-                    className={`rounded-lg border-2 py-2 text-base font-black transition-all hover-scale ${
-                      on
-                        ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold"
-                        : "border-border bg-background text-foreground hover:border-gold/60"
-                    }`}
-                  >
-                    {n}
-                  </button>
-                );
-              })}
             </div>
           </div>
 
@@ -235,21 +212,27 @@ function BoardScreen() {
   const turn = useGame((s) => s.turn);
   const teamA = useGame((s) => s.teamA);
   const teamB = useGame((s) => s.teamB);
-  const roundsPlayed = useGame((s) => s.roundsPlayed);
-  const maxRounds = useGame((s) => s.maxRounds);
   const pickCell = useGame((s) => s.pickCell);
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  const isTaken = (c: string, d: Difficulty) =>
-    takenCells.some((x) => x.category === c && x.difficulty === d);
+  const [totals, setTotals] = useState<Record<string, number>>({});
+  const [seenByCat, setSeenByCat] = useState<Record<string, number>>({});
 
-  const handlePick = async (c: string, d: Difficulty) => {
-    if (isTaken(c, d) || loading) return;
+  useEffect(() => {
+    categoryTotals().then(setTotals);
+    if (user) userSeenByCategory(user.id).then(setSeenByCat);
+  }, [user]);
+
+  const isTaken = (c: string, d: Difficulty, slot: 0 | 1) =>
+    takenCells.some((x) => x.category === c && x.difficulty === d && x.slot === slot);
+
+  const handlePick = async (c: string, d: Difficulty, slot: 0 | 1) => {
+    if (isTaken(c, d, slot) || loading) return;
     setLoading(true);
     const q = await fetchQuestion(c, d, user?.id ?? null);
     setLoading(false);
-    if (q) pickCell(c, d, q);
+    if (q) pickCell(c, d, slot, q);
     else alert("لا توجد أسئلة متاحة في هذه الفئة بهذه الصعوبة.");
   };
 
@@ -260,37 +243,56 @@ function BoardScreen() {
       <ScoreBar />
 
       <Card className="bg-card p-4 shadow-gold">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-gold">
             دور <span className={turn === "A" ? "text-[var(--team-a)]" : "text-[var(--team-b)]"}>{turnTeam.name}</span> لاختيار الفئة
           </h2>
-          <span className="rounded-full bg-secondary px-3 py-1 text-sm text-muted-foreground">
-            الجولة {roundsPlayed + 1} / {maxRounds}
-          </span>
         </div>
 
-        <div className="space-y-3">
-          {selectedCategories.map((c) => (
-            <div key={c} className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-lg border border-border bg-background/40 p-3 transition-all hover:border-gold/40">
-              <div className="font-bold">{c}</div>
-              <div className="flex gap-2">
-                {[200, 400, 600].map((d) => {
-                  const taken = isTaken(c, d as Difficulty);
-                  return (
-                    <button key={d} disabled={taken || loading}
-                      onClick={() => handlePick(c, d as Difficulty)}
-                      className={`min-w-[68px] rounded-lg border-2 px-4 py-2 text-lg font-black transition-all ${
-                        taken
-                          ? "cursor-not-allowed border-muted bg-muted/40 text-muted-foreground line-through"
-                          : "border-gold/60 bg-gold-gradient text-primary-foreground hover:scale-110 hover:shadow-gold-lg shadow-gold active:scale-95"
-                      }`}>
-                      {d}
-                    </button>
-                  );
-                })}
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {selectedCategories.map((c) => {
+            const total = totals[c] ?? 0;
+            const seen = seenByCat[c] ?? 0;
+            const pct = total > 0 ? Math.min(100, Math.round((seen / total) * 100)) : 0;
+            const complete = pct >= 100;
+            return (
+              <div key={c} className="rounded-xl border border-border bg-background/40 p-4 transition-all hover:border-gold/50 hover:shadow-gold">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="text-base font-black text-foreground">{c}</div>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${complete ? "bg-gold-gradient text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+                    {complete ? "مكتمل ✓" : `${pct}%`}
+                  </span>
+                </div>
+                <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                  <div className="h-full bg-gold-gradient transition-all duration-700" style={{ width: `${pct}%` }} />
+                </div>
+
+                <div className="space-y-2">
+                  {([200, 400, 600] as Difficulty[]).map((d) => (
+                    <div key={d} className="grid grid-cols-2 gap-2">
+                      {([0, 1] as const).map((slot) => {
+                        const taken = isTaken(c, d, slot);
+                        return (
+                          <button
+                            key={slot}
+                            disabled={taken || loading}
+                            onClick={() => handlePick(c, d, slot)}
+                            className={`rounded-lg border-2 py-2.5 text-base font-black transition-all ${
+                              taken
+                                ? "cursor-not-allowed border-muted bg-muted/30 text-muted-foreground line-through"
+                                : "border-gold/60 bg-gold-gradient text-primary-foreground hover:scale-105 hover:shadow-gold-lg shadow-gold active:scale-95"
+                            }`}
+                          >
+                            {d}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
     </div>
@@ -311,10 +313,10 @@ function ScoreBar() {
 }
 function TeamCard({ team, active, color }: { team: { name: string; score: number }; active: boolean; color: string }) {
   return (
-    <Card className={`bg-card p-4 transition-all ${active ? "ring-gold animate-pulse-gold" : ""}`} style={{ borderColor: color }}>
+    <Card className="bg-card p-4 transition-all" style={{ borderColor: color, borderWidth: active ? 2 : 1 }}>
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs text-muted-foreground">الفريق</div>
+          <div className="text-xs text-muted-foreground">{active ? "الدور الحالي" : "الفريق"}</div>
           <div className="text-lg font-bold" style={{ color }}>{team.name}</div>
         </div>
         <div className="text-3xl font-black text-gold transition-all">{team.score}</div>
@@ -334,16 +336,21 @@ function BiddingScreen() {
   const currentBidder = useGame((s) => s.currentBidder);
   const powerUpsEnabled = useGame((s) => s.powerUpsEnabled);
   const placeBid = useGame((s) => s.placeBid);
-  const passBid = useGame((s) => s.passBid);
   const togglePowerUp = useGame((s) => s.togglePowerUp);
   const startPlaying = useGame((s) => s.startPlaying);
   const activePowerUps = useGame((s) => s.activePowerUps);
   const goBackToBoard = useGame((s) => s.goBackToBoard);
 
+  const [customA, setCustomA] = useState("");
+  const [customB, setCustomB] = useState("");
+
   if (!currentQuestion || !currentDifficulty) return null;
 
-  const bid = (team: TeamId, by: number) => {
-    placeBid(team, currentBid + by);
+  const bidBy = (team: TeamId, by: number) => placeBid(team, currentBid + by);
+  const bidCustom = (team: TeamId, raw: string) => {
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n) && n > currentBid) placeBid(team, n);
+    if (team === "A") setCustomA(""); else setCustomB("");
   };
 
   return (
@@ -356,12 +363,12 @@ function BiddingScreen() {
             {currentCategory} • صعوبة {currentDifficulty}
           </span>
           <Button onClick={goBackToBoard} variant="outline" size="sm" className="gap-2 hover-scale">
-            <ArrowRight className="h-4 w-4" /> سؤال آخر
+            <ArrowRight className="h-4 w-4" /> رجوع للوحة
           </Button>
         </div>
         <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">{currentQuestion.prompt}</h2>
         <p className="mb-6 text-sm text-muted-foreground">
-          كم إجابة يستطيع فريقك ذكرها؟ زايد على الخصم — والفريق الذي يحقق مزاده يفوز بالنقاط!
+          كم إجابة يستطيع فريقك ذكرها؟ زايدوا بالقدر الذي تريدون — والفريق الذي يحقق مزاده يفوز بالنقاط!
         </p>
 
         <div className="mb-6 flex items-center justify-center gap-4">
@@ -376,15 +383,27 @@ function BiddingScreen() {
 
         <div className="grid gap-4 md:grid-cols-2">
           {([
-            { team: "A" as TeamId, t: teamA, color: "var(--team-a)" },
-            { team: "B" as TeamId, t: teamB, color: "var(--team-b)" },
-          ]).map(({ team, t, color }) => (
+            { team: "A" as TeamId, t: teamA, color: "var(--team-a)", custom: customA, setCustom: setCustomA },
+            { team: "B" as TeamId, t: teamB, color: "var(--team-b)", custom: customB, setCustom: setCustomB },
+          ]).map(({ team, t, color, custom, setCustom }) => (
             <div key={team} className="rounded-xl border-2 p-4 transition-all hover:shadow-gold" style={{ borderColor: color }}>
               <div className="mb-2 text-center text-lg font-bold" style={{ color }}>{t.name}</div>
-              <div className="flex gap-2">
-                <Button onClick={() => bid(team, 1)} className="flex-1 bg-gold-gradient text-primary-foreground font-bold hover-scale">+1</Button>
-                <Button onClick={() => bid(team, 2)} className="flex-1 bg-gold-gradient text-primary-foreground font-bold hover-scale">+2</Button>
-                <Button onClick={() => passBid(team)} variant="outline" className="flex-1 hover-scale">مرّر</Button>
+              <div className="grid grid-cols-4 gap-2">
+                {[1, 2, 3, 5].map((n) => (
+                  <Button key={n} onClick={() => bidBy(team, n)} className="bg-gold-gradient text-primary-foreground font-bold hover-scale">+{n}</Button>
+                ))}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="مزاد مخصص"
+                  value={custom}
+                  onChange={(e) => setCustom(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") bidCustom(team, custom); }}
+                  className="bg-background"
+                />
+                <Button onClick={() => bidCustom(team, custom)} variant="outline" className="hover-scale">زايد</Button>
               </div>
               {powerUpsEnabled && (
                 <div className="mt-3 grid grid-cols-4 gap-1">
@@ -430,29 +449,37 @@ function PlayingScreen() {
   const currentQuestion = useGame((s) => s.currentQuestion);
   const currentBid = useGame((s) => s.currentBid);
   const currentBidder = useGame((s) => s.currentBidder);
+  const currentDifficulty = useGame((s) => s.currentDifficulty);
   const teamA = useGame((s) => s.teamA);
   const teamB = useGame((s) => s.teamB);
   const refereeMode = useGame((s) => s.refereeMode);
   const activePowerUps = useGame((s) => s.activePowerUps);
   const achievedCount = useGame((s) => s.achievedCount);
   const toggleAnswer = useGame((s) => s.toggleAnswer);
-  const revealedAnswers = useGame((s) => s.revealedAnswers);
   const finishRound = useGame((s) => s.finishRound);
 
-  const baseTime = 60;
-  const extra = activePowerUps.freeze ? 15 : 0;
-  const [timeLeft, setTimeLeft] = useState(baseTime + extra);
+  const baseTime = useMemo(() => {
+    if (currentDifficulty === 200) return 30;
+    if (currentDifficulty === 400) return 45;
+    return 60;
+  }, [currentDifficulty]);
+  const totalTime = baseTime + (activePowerUps.freeze ? 15 : 0);
+
+  const [timeLeft, setTimeLeft] = useState(totalTime);
+  const [running, setRunning] = useState(false);
+  const [answersShown, setAnswersShown] = useState(false);
   const tickRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    if (!running) return;
     tickRef.current = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { if (tickRef.current) clearInterval(tickRef.current); return 0; }
+        if (t <= 1) { if (tickRef.current) clearInterval(tickRef.current); setRunning(false); return 0; }
         return t - 1;
       });
     }, 1000);
     return () => { if (tickRef.current) clearInterval(tickRef.current); };
-  }, []);
+  }, [running]);
 
   if (!currentQuestion || !currentBidder) return null;
   const team = currentBidder === "A" ? teamA : teamB;
@@ -466,7 +493,17 @@ function PlayingScreen() {
       <Card className="bg-card p-6 shadow-gold-lg">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm font-bold" style={{ color: teamColor }}>{team.name} يلعب الآن</span>
-          <span className={`text-3xl font-black transition-colors ${timeLeft <= 10 ? "text-destructive animate-pulse" : "text-gold"}`}>{timeLeft}s</span>
+          <div className="flex items-center gap-3">
+            <span className={`text-3xl font-black tabular-nums transition-colors ${timeLeft <= 10 && running ? "text-destructive" : "text-gold"}`}>{timeLeft}s</span>
+            {!running && timeLeft === totalTime && (
+              <Button onClick={() => setRunning(true)} size="sm" className="gap-2 bg-gold-gradient text-primary-foreground font-bold hover-scale shadow-gold">
+                <Play className="h-4 w-4" /> ابدأ المؤقت
+              </Button>
+            )}
+            {running && (
+              <Button onClick={() => setRunning(false)} variant="outline" size="sm" className="hover-scale">إيقاف</Button>
+            )}
+          </div>
         </div>
         <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">{currentQuestion.prompt}</h2>
         <div className="mb-4 text-sm text-muted-foreground">
@@ -491,18 +528,23 @@ function PlayingScreen() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {currentQuestion.answers.map((a, i) => {
-              const on = revealedAnswers.includes(i);
-              return (
-                <button key={i} onClick={() => toggleAnswer(i)}
-                  className={`rounded-lg border-2 p-3 text-sm font-bold transition-all ${
-                    on ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold scale-105" : "border-border bg-background hover:border-gold/50 hover:scale-105"
-                  }`}>
-                  {on ? a : `إجابة ${i + 1}`}
-                </button>
-              );
-            })}
+          <div className="rounded-lg border border-border bg-background/30 p-4">
+            {!answersShown ? (
+              <div className="text-center">
+                <p className="mb-3 text-sm text-muted-foreground">الإجابات مخفية. اضغط لعرضها كلها عند الحاجة.</p>
+                <Button onClick={() => setAnswersShown(true)} className="gap-2 bg-gold-gradient font-bold text-primary-foreground hover-scale shadow-gold">
+                  <Eye className="h-4 w-4" /> اكشف الإجابات
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {currentQuestion.answers.map((a, i) => (
+                  <div key={i} className="rounded-lg border border-gold/50 bg-background/60 p-3 text-center text-sm font-bold text-gold animate-fade-in" style={{ animationDelay: `${i * 40}ms` }}>
+                    {a}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -524,6 +566,7 @@ function RevealScreen() {
   const currentQuestion = useGame((s) => s.currentQuestion);
   const history = useGame((s) => s.history);
   const nextRound = useGame((s) => s.nextRound);
+  const endMatch = useGame((s) => s.endMatch);
   const last = history[history.length - 1];
   if (!currentQuestion) return null;
   return (
@@ -544,9 +587,12 @@ function RevealScreen() {
             النتيجة: <span className="font-black text-gold">{last.achieved}</span> من <span className="font-black">{last.bidValue}</span>
           </div>
         )}
-        <div className="mt-6 flex justify-center">
+        <div className="mt-6 flex justify-center gap-3">
           <Button onClick={nextRound} size="lg" className="bg-gold-gradient px-10 font-black text-primary-foreground hover-scale shadow-gold">
             الجولة التالية ←
+          </Button>
+          <Button onClick={endMatch} variant="outline" size="lg" className="gap-2 hover-scale">
+            <Flag className="h-4 w-4" /> أنهِ المباراة
           </Button>
         </div>
       </Card>
