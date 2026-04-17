@@ -372,6 +372,13 @@ export const useGame = create<GameState>()(
         achievedCount: 0,
         activePowerUps: { double: false, minusTwo: false, freeze: false },
       }),
+
+      adjustScore: (team, delta) => {
+        const t = team === "A" ? get().teamA : get().teamB;
+        const updated: Team = { ...t, score: Math.max(0, t.score + delta) };
+        if (team === "A") set({ teamA: updated });
+        else set({ teamB: updated });
+      },
     }),
     {
       name: "mazad-game",
