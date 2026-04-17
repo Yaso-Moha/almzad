@@ -230,7 +230,7 @@ export const useGame = create<GameState>()(
       finishRound: (success) => {
         const {
           currentBidder, currentBid, currentDifficulty, currentCategory,
-          activePowerUps, teamA, teamB,
+          activePowerUps, teamA, teamB, achievedCount,
         } = get();
         if (!currentBidder || !currentDifficulty || !currentCategory) return;
         const points = currentDifficulty * (activePowerUps.double ? 2 : 1);
@@ -242,9 +242,13 @@ export const useGame = create<GameState>()(
           else nextB = { ...teamB, score: teamB.score + points };
           winner = currentBidder;
         } else {
+          // Fair penalty: if achieved >= half the bid, opponent gets only half;
+          // if below half, opponent gets full points (anti-abuse).
           const opp: TeamId = currentBidder === "A" ? "B" : "A";
-          if (opp === "A") nextA = { ...teamA, score: teamA.score + Math.floor(points / 2) };
-          else nextB = { ...teamB, score: teamB.score + Math.floor(points / 2) };
+          const reachedHalf = achievedCount * 2 >= currentBid;
+          const oppGain = reachedHalf ? Math.floor(points / 2) : points;
+          if (opp === "A") nextA = { ...teamA, score: teamA.score + oppGain };
+          else nextB = { ...teamB, score: teamB.score + oppGain };
           winner = opp;
         }
         set({
