@@ -114,6 +114,7 @@ interface GameState {
   endMatch: () => void;
   exitMatch: () => void;
   resetAll: () => void;
+  adjustScore: (team: TeamId, delta: number) => void;
 }
 
 const initialTeam = (id: TeamId, name: string): Team => ({
