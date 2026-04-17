@@ -169,8 +169,6 @@
 
 @utility hover-scale {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-@utility hover-scale {
   &:hover { transform: scale(1.03); }
   &:active { transform: scale(0.97); }
 }
