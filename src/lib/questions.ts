@@ -3,19 +3,21 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Difficulty, Question } from "./game-store";
 
 // Simple in-memory caches (per page session) to speed up repeat fetches
-let _allQuestionsCache: { rows: Array<{ id: string; category: string; difficulty: number; prompt: string; answers: unknown; min_count: number; is_limited: boolean }>; at: number } | null = null;
+type QRow = { id: string; category: string; difficulty: number; prompt: string; answers: unknown; min_count: number; is_limited: boolean };
+let _allQuestionsCache: { rows: QRow[]; at: number } | null = null;
 let _seenCache: { userId: string; ids: Set<string>; at: number } | null = null;
 
 const CACHE_TTL = 60_000; // 1 min
 
-async function getAllQuestions() {
+async function getAllQuestions(): Promise<QRow[]> {
   const now = Date.now();
   if (_allQuestionsCache && now - _allQuestionsCache.at < CACHE_TTL) return _allQuestionsCache.rows;
   const { data } = await supabase
     .from("questions")
     .select("id,category,difficulty,prompt,answers,min_count,is_limited");
-  _allQuestionsCache = { rows: (data ?? []) as typeof _allQuestionsCache extends infer T ? (T extends { rows: infer R } ? R : never) : never, at: now };
-  return _allQuestionsCache.rows;
+  const rows = (data ?? []) as unknown as QRow[];
+  _allQuestionsCache = { rows, at: now };
+  return rows;
 }
 
 async function getSeenIds(userId: string): Promise<Set<string>> {
