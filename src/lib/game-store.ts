@@ -15,10 +15,10 @@ export interface Question {
 }
 
 export interface PowerUps {
-  double: boolean; // ×2 على نقاط هذا السؤال
-  minusTwo: boolean; // -2 من المتطلب
-  steal: boolean; // سرقة الإجابات إذا فشل الخصم
-  freeze: boolean; // تجميد الوقت ثوان
+  double: boolean;
+  minusTwo: boolean;
+  steal: boolean;
+  freeze: boolean;
 }
 
 const defaultPowerUps = (): PowerUps => ({
@@ -63,50 +63,47 @@ export interface MatchHistoryEntry {
 
 export type Phase =
   | "setup"
-  | "board"        // اختيار الفئة والصعوبة
-  | "bidding"      // مزايدة
-  | "playing"      // إجابة + عداد
-  | "reveal"       // كشف الإجابات
-  | "finished";    // نهاية
+  | "board"
+  | "bidding"
+  | "playing"
+  | "reveal"
+  | "finished";
 
 interface GameState {
-  // settings
   selectedCategories: string[];
   teamA: Team;
   teamB: Team;
-  turn: TeamId;        // من يختار
-  refereeMode: boolean; // وضع شيخ المزاد
-  soundOn: boolean;
+  turn: TeamId;
+  refereeMode: boolean;
+  powerUpsEnabled: boolean;
   roundsPlayed: number;
   maxRounds: number;
   takenCells: PickedCell[];
-  seenQuestionIds: string[]; // لمنع تكرار الأسئلة عبر المباريات
 
-  // current round
   phase: Phase;
   currentQuestion?: Question;
   currentDifficulty?: Difficulty;
   currentCategory?: string;
-  currentBid: number;             // أعلى مزايدة
-  currentBidder?: TeamId;         // من يحوز المزاد حاليا
-  bidStartingMin: number;         // الحد الأدنى الأولي = min_count - powerUps
+  currentBid: number;
+  currentBidder?: TeamId;
+  bidStartingMin: number;
   activePowerUps: { double: boolean; minusTwo: boolean; freeze: boolean };
-  revealedAnswers: number[];      // فهارس الإجابات الصحيحة المعطاة
+  revealedAnswers: number[];
   achievedCount: number;
   history: GameRound[];
 
-  // history (across matches)
   matchHistory: MatchHistoryEntry[];
 
-  // actions
   setupGame: (input: {
     teamAName: string;
     teamBName: string;
     categories: string[];
     refereeMode: boolean;
+    powerUpsEnabled: boolean;
     maxRounds: number;
   }) => void;
   pickCell: (category: string, difficulty: Difficulty, question: Question) => void;
+  goBackToBoard: () => void;
   placeBid: (team: TeamId, value: number) => void;
   passBid: (team: TeamId) => void;
   togglePowerUp: (team: TeamId, key: keyof PowerUps) => void;
@@ -116,9 +113,8 @@ interface GameState {
   reveal: () => void;
   nextRound: () => void;
   endMatch: () => void;
+  exitMatch: () => void;
   resetAll: () => void;
-  toggleSound: () => void;
-  markSeen: (id: string) => void;
 }
 
 const initialTeam = (id: TeamId, name: string): Team => ({
@@ -136,11 +132,10 @@ export const useGame = create<GameState>()(
       teamB: initialTeam("B", "الفريق الثاني"),
       turn: "A",
       refereeMode: false,
-      soundOn: true,
+      powerUpsEnabled: true,
       roundsPlayed: 0,
       maxRounds: 8,
       takenCells: [],
-      seenQuestionIds: [],
 
       phase: "setup",
       currentBid: 0,
@@ -152,12 +147,13 @@ export const useGame = create<GameState>()(
 
       matchHistory: [],
 
-      setupGame: ({ teamAName, teamBName, categories, refereeMode, maxRounds }) => {
+      setupGame: ({ teamAName, teamBName, categories, refereeMode, powerUpsEnabled, maxRounds }) => {
         set({
           teamA: initialTeam("A", teamAName || "الفريق الأول"),
           teamB: initialTeam("B", teamBName || "الفريق الثاني"),
           selectedCategories: categories,
           refereeMode,
+          powerUpsEnabled,
           maxRounds,
           turn: "A",
           roundsPlayed: 0,
@@ -175,7 +171,22 @@ export const useGame = create<GameState>()(
           currentQuestion: question,
           currentBid: 0,
           currentBidder: undefined,
-          bidStartingMin: question.min_count,
+          bidStartingMin: 0, // المزاد يبدأ من 0
+          activePowerUps: { double: false, minusTwo: false, freeze: false },
+          revealedAnswers: [],
+          achievedCount: 0,
+        });
+      },
+
+      goBackToBoard: () => {
+        // العودة دون احتساب الجولة أو وضع علامة على الخلية
+        set({
+          phase: "board",
+          currentCategory: undefined,
+          currentDifficulty: undefined,
+          currentQuestion: undefined,
+          currentBid: 0,
+          currentBidder: undefined,
           activePowerUps: { double: false, minusTwo: false, freeze: false },
           revealedAnswers: [],
           achievedCount: 0,
@@ -190,14 +201,15 @@ export const useGame = create<GameState>()(
 
       passBid: (team) => {
         const { currentBidder } = get();
-        // الفريق الذي لم يمرر يفوز
         const winner: TeamId = team === "A" ? "B" : "A";
         const finalBidder = currentBidder ?? winner;
-        const finalBid = Math.max(get().currentBid, get().bidStartingMin);
+        const finalBid = Math.max(get().currentBid, 1);
         set({ currentBidder: finalBidder, currentBid: finalBid });
       },
 
       togglePowerUp: (team, key) => {
+        const { powerUpsEnabled } = get();
+        if (!powerUpsEnabled) return;
         const t = team === "A" ? get().teamA : get().teamB;
         if (!t.powerUps[key]) return;
         const updated: Team = {
@@ -205,24 +217,16 @@ export const useGame = create<GameState>()(
           powerUps: { ...t.powerUps, [key]: false },
         };
         const patch: Partial<GameState> = team === "A" ? { teamA: updated } : { teamB: updated };
-        // تطبيق التأثير
         if (key === "double" || key === "minusTwo" || key === "freeze") {
           patch.activePowerUps = { ...get().activePowerUps, [key]: true };
-        }
-        if (key === "steal") {
-          patch.activePowerUps = { ...get().activePowerUps };
-          // التأثير يطبق عند الفشل (داخل finishRound)
-          // نحفظ علم استخدامه عبر وسم خاص:
-          (patch as Record<string, unknown>)["__stealArmedBy"] = team;
         }
         set(patch as Partial<GameState>);
       },
 
       startPlaying: () => {
-        const { currentBidder, currentBid, bidStartingMin, activePowerUps } = get();
-        if (!currentBidder) return;
-        // تعديل العدد المطلوب بـ -2
-        const adjusted = Math.max(1, (currentBid || bidStartingMin) - (activePowerUps.minusTwo ? 2 : 0));
+        const { currentBidder, currentBid, activePowerUps } = get();
+        if (!currentBidder || currentBid <= 0) return;
+        const adjusted = Math.max(1, currentBid - (activePowerUps.minusTwo ? 2 : 0));
         set({ phase: "playing", currentBid: adjusted });
       },
 
@@ -248,7 +252,6 @@ export const useGame = create<GameState>()(
           else nextB = { ...teamB, score: teamB.score + points };
           winner = currentBidder;
         } else {
-          // فشل: الخصم يأخذ النقاط (سرقة افتراضية لتشجيع المخاطرة)
           const opp: TeamId = currentBidder === "A" ? "B" : "A";
           if (opp === "A") nextA = { ...teamA, score: teamA.score + Math.floor(points / 2) };
           else nextB = { ...teamB, score: teamB.score + Math.floor(points / 2) };
@@ -272,16 +275,12 @@ export const useGame = create<GameState>()(
       reveal: () => set({ phase: "reveal" }),
 
       nextRound: () => {
-        const { roundsPlayed, maxRounds, currentCategory, currentDifficulty, takenCells, turn, currentQuestion } = get();
+        const { roundsPlayed, maxRounds, currentCategory, currentDifficulty, takenCells, turn } = get();
         const newTaken = currentCategory && currentDifficulty
           ? [...takenCells, { category: currentCategory, difficulty: currentDifficulty }]
           : takenCells;
-        const newSeen = currentQuestion
-          ? Array.from(new Set([...get().seenQuestionIds, currentQuestion.id]))
-          : get().seenQuestionIds;
         const next = roundsPlayed + 1;
         if (next >= maxRounds) {
-          // end match
           const a = get().teamA, b = get().teamB;
           const winner: TeamId | "tie" = a.score > b.score ? "A" : b.score > a.score ? "B" : "tie";
           const entry: MatchHistoryEntry = {
@@ -298,7 +297,6 @@ export const useGame = create<GameState>()(
             phase: "finished",
             roundsPlayed: next,
             takenCells: newTaken,
-            seenQuestionIds: newSeen,
             matchHistory: [entry, ...get().matchHistory].slice(0, 50),
           });
         } else {
@@ -306,7 +304,6 @@ export const useGame = create<GameState>()(
             phase: "board",
             roundsPlayed: next,
             takenCells: newTaken,
-            seenQuestionIds: newSeen,
             turn: turn === "A" ? "B" : "A",
             currentCategory: undefined,
             currentDifficulty: undefined,
@@ -321,6 +318,23 @@ export const useGame = create<GameState>()(
       },
 
       endMatch: () => set({ phase: "finished" }),
+
+      exitMatch: () => set({
+        phase: "setup",
+        roundsPlayed: 0,
+        takenCells: [],
+        history: [],
+        teamA: initialTeam("A", "الفريق الأول"),
+        teamB: initialTeam("B", "الفريق الثاني"),
+        currentCategory: undefined,
+        currentDifficulty: undefined,
+        currentQuestion: undefined,
+        currentBid: 0,
+        currentBidder: undefined,
+        revealedAnswers: [],
+        achievedCount: 0,
+        activePowerUps: { double: false, minusTwo: false, freeze: false },
+      }),
 
       resetAll: () => set({
         phase: "setup",
@@ -338,16 +352,11 @@ export const useGame = create<GameState>()(
         achievedCount: 0,
         activePowerUps: { double: false, minusTwo: false, freeze: false },
       }),
-
-      toggleSound: () => set({ soundOn: !get().soundOn }),
-      markSeen: (id) => set({ seenQuestionIds: Array.from(new Set([...get().seenQuestionIds, id])) }),
     }),
     {
       name: "mazad-game",
       partialize: (s) => ({
-        seenQuestionIds: s.seenQuestionIds,
         matchHistory: s.matchHistory,
-        soundOn: s.soundOn,
       }),
     }
   )
