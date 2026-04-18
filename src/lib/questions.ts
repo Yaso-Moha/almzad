@@ -7,7 +7,7 @@ type QRow = { id: string; category: string; difficulty: number; prompt: string; 
 let _allQuestionsCache: { rows: QRow[]; at: number } | null = null;
 let _seenCache: { userId: string; ids: Set<string>; at: number } | null = null;
 
-const CACHE_TTL = 60_000; // 1 min
+const CACHE_TTL = 10_000; // 10s — short so newly added questions show up quickly
 
 async function getAllQuestions(): Promise<QRow[]> {
   const now = Date.now();
