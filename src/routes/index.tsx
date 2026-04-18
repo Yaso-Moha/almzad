@@ -221,7 +221,7 @@ function SetupScreen() {
   const [teamA, setTeamA] = useState("الأسود");
   const [teamB, setTeamB] = useState("النسور");
   const referee = false;
-  const powerUpsEnabled = true;
+  const powerUpsEnabled = false;
   const [allCats, setAllCats] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [totals, setTotals] = useState<Record<string, number>>({});
@@ -645,13 +645,8 @@ function BiddingScreen() {
                 />
                 <Button onClick={() => bidCustom(team, custom)} variant="outline" className="hover-scale">زايد</Button>
               </div>
-              {powerUpsEnabled && (
-                <div className="mt-3 grid grid-cols-4 gap-1">
-                  <PowerBtn icon={<Zap className="h-4 w-4" />} label="×2" available={t.powerUps.double} active={activePowerUps.double && currentBidder === team} onClick={() => togglePowerUp(team, "double")} />
-                  <PowerBtn icon={<Minus className="h-4 w-4" />} label="-2" available={t.powerUps.minusTwo} active={activePowerUps.minusTwo && currentBidder === team} onClick={() => togglePowerUp(team, "minusTwo")} />
-                  <PowerBtn icon={<Swords className="h-4 w-4" />} label="سرقة" available={t.powerUps.steal} active={false} onClick={() => togglePowerUp(team, "steal")} />
-                  <PowerBtn icon={<Snowflake className="h-4 w-4" />} label="تجميد" available={t.powerUps.freeze} active={activePowerUps.freeze && currentBidder === team} onClick={() => togglePowerUp(team, "freeze")} />
-                </div>
+              {false && powerUpsEnabled && (
+                <div className="mt-3 hidden" />
               )}
             </div>
           ))}
@@ -708,6 +703,7 @@ function PlayingScreen() {
   const [timeLeft, setTimeLeft] = useState(totalTime);
   const [running, setRunning] = useState(false);
   const [answersShown, setAnswersShown] = useState(false);
+  const [answerSearch, setAnswerSearch] = useState("");
 
   // Robust timer (no rerun bug). Resume continues from current timeLeft.
   useEffect(() => {
@@ -788,12 +784,15 @@ function PlayingScreen() {
                 </Button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {currentQuestion.answers.map((a, i) => (
-                  <div key={i} className="rounded-lg border border-gold/50 bg-background/60 p-3 text-center text-sm font-bold text-gold animate-fade-in" style={{ animationDelay: `${i * 40}ms` }}>
-                    {a}
-                  </div>
-                ))}
+              <div className="space-y-3">
+                <Input
+                  type="search"
+                  placeholder="ابحث عن إجابة..."
+                  value={answerSearch}
+                  onChange={(e) => setAnswerSearch(e.target.value)}
+                  className="bg-background"
+                />
+                <AnswersGrid answers={currentQuestion.answers} search={answerSearch} />
               </div>
             )}
           </div>
@@ -973,6 +972,7 @@ function LightningPlaying() {
   const [timeLeft, setTimeLeft] = useState(30);
   const [running, setRunning] = useState(false);
   const [answersShown, setAnswersShown] = useState(false);
+  const [answerSearch, setAnswerSearch] = useState("");
 
   useEffect(() => {
     if (!running) return;
@@ -1027,12 +1027,15 @@ function LightningPlaying() {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {currentQuestion.answers.map((a, i) => (
-                <div key={i} className="rounded-lg border border-gold/50 bg-background/60 p-3 text-center text-sm font-bold text-gold animate-fade-in" style={{ animationDelay: `${i * 40}ms` }}>
-                  {a}
-                </div>
-              ))}
+            <div className="space-y-3">
+              <Input
+                type="search"
+                placeholder="ابحث عن إجابة..."
+                value={answerSearch}
+                onChange={(e) => setAnswerSearch(e.target.value)}
+                className="bg-background"
+              />
+              <AnswersGrid answers={currentQuestion.answers} search={answerSearch} />
             </div>
           )}
         </div>
@@ -1088,6 +1091,34 @@ function FinishedScreen() {
           </Link>
         </div>
       </Card>
+    </div>
+  );
+}
+
+function AnswersGrid({ answers, search }: { answers: string[]; search: string }) {
+  const q = search.trim().toLowerCase();
+  const norm = (s: string) =>
+    s.toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/[إأآا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  const nq = norm(q);
+  const filtered = q
+    ? answers
+        .map((a, i) => ({ a, i }))
+        .filter(({ a }) => norm(a).includes(nq))
+    : answers.map((a, i) => ({ a, i }));
+  if (filtered.length === 0) {
+    return <div className="py-4 text-center text-sm text-muted-foreground">لا توجد إجابة مطابقة</div>;
+  }
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {filtered.map(({ a, i }) => (
+        <div
+          key={i}
+          className="rounded-lg border border-gold/50 bg-background/60 p-3 text-center text-sm font-bold text-gold animate-fade-in"
+          style={{ animationDelay: `${(i % 12) * 30}ms` }}
+        >
+          {a}
+        </div>
+      ))}
     </div>
   );
 }
