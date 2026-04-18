@@ -4,13 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useGame, type Difficulty, type TeamId, type Question } from "@/lib/game-store";
+import { useGame, type Difficulty, type TeamId, type Question, type GameMode } from "@/lib/game-store";
 import { fetchQuestion, listCategories, resetSeenQuestions, categoryTotals, userSeenByCategory } from "@/lib/questions";
 import { useAuth, signOut } from "@/lib/auth";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
-  Eye, Play, Flag, Plus, Pencil, Shuffle,
+  Eye, Play, Flag, Plus, Pencil, Shuffle, Pause, Repeat, Bolt, Gavel, Trash2,
 } from "lucide-react";
 import { CategoryIcon } from "@/lib/category-icons";
 
@@ -71,6 +71,8 @@ function GamePage() {
         {phase === "bidding" && <BiddingScreen />}
         {phase === "playing" && <PlayingScreen />}
         {phase === "reveal" && <RevealScreen />}
+        {phase === "lightning_board" && <LightningBoard />}
+        {phase === "lightning_playing" && <LightningPlaying />}
         {phase === "finished" && <FinishedScreen />}
       </main>
     </div>
@@ -79,6 +81,8 @@ function GamePage() {
 
 function UserMenu() {
   const { user } = useAuth();
+  const clearMatchHistory = useGame((s) => s.clearMatchHistory);
+  const resetAll = useGame((s) => s.resetAll);
   const [open, setOpen] = useState(false);
   if (!user) return null;
   const name = (user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "ضيف";
@@ -90,16 +94,34 @@ function UserMenu() {
     alert("تم إعادة تعيين الأسئلة المشاهدة.");
   };
 
+  const handleResetEverything = async () => {
+    if (!confirm("⚠️ سيؤدي هذا إلى إعادة تعيين الحساب بالكامل: الأسئلة المشاهدة + سجل المباريات + المباراة الحالية. هل أنت متأكد؟")) return;
+    if (!confirm("تأكيد أخير: هل أنت متأكد بنسبة 100٪؟ لا يمكن التراجع عن هذا الإجراء.")) return;
+    await resetSeenQuestions(user.id);
+    clearMatchHistory();
+    resetAll();
+    setOpen(false);
+    alert("تمت إعادة تعيين حسابك بالكامل ✓");
+  };
+
   return (
     <div className="relative">
       <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)} className="gap-2 hover-scale">
         <UserIcon className="h-4 w-4" /> {name}
       </Button>
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-2 w-56 rounded-lg border border-border bg-card p-2 shadow-gold-lg animate-fade-in">
+        <div className="absolute left-0 top-full z-30 mt-2 w-64 rounded-lg border border-border bg-card p-2 shadow-gold-lg animate-fade-in">
+          <div className="px-3 py-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">الحساب</div>
           <button onClick={handleResetSeen} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm hover:bg-accent transition-colors">
             <RotateCcw className="h-4 w-4" /> إعادة تعيين الأسئلة المشاهدة
           </button>
+          <button
+            onClick={handleResetEverything}
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm text-destructive hover:bg-destructive/10 transition-colors"
+          >
+            <Trash2 className="h-4 w-4" /> إعادة تعيين الحساب بالكامل
+          </button>
+          <div className="my-1 border-t border-border" />
           <button onClick={signOut} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm text-destructive hover:bg-destructive/10 transition-colors">
             <LogOut className="h-4 w-4" /> تسجيل الخروج
           </button>
@@ -113,6 +135,7 @@ function UserMenu() {
 function SetupScreen() {
   const setupGame = useGame((s) => s.setupGame);
   const { user } = useAuth();
+  const [mode, setMode] = useState<GameMode>("classic");
   const [teamA, setTeamA] = useState("الأسود");
   const [teamB, setTeamB] = useState("النسور");
   const [referee, setReferee] = useState(false);
@@ -131,13 +154,21 @@ function SetupScreen() {
     if (user) userSeenByCategory(user.id).then(setSeenByCat);
   }, [user]);
 
+  const lightningTarget = 8;
+  const minRequired = mode === "lightning" ? lightningTarget : 3;
+  const maxAllowed = mode === "lightning" ? lightningTarget : Infinity;
+
   const toggleCat = (c: string) => {
-    setSelected((prev) => prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]);
+    setSelected((prev) => {
+      if (prev.includes(c)) return prev.filter((x) => x !== c);
+      if (prev.length >= maxAllowed) return prev;
+      return [...prev, c];
+    });
   };
 
   const start = () => {
-    if (selected.length < 3) return;
-    setupGame({ teamAName: teamA, teamBName: teamB, categories: selected, refereeMode: referee, powerUpsEnabled });
+    if (selected.length < minRequired) return;
+    setupGame({ mode, teamAName: teamA, teamBName: teamB, categories: selected, refereeMode: referee, powerUpsEnabled });
   };
 
   return (
@@ -146,9 +177,35 @@ function SetupScreen() {
         <h2 className="mb-1 flex items-center gap-2 text-2xl font-bold text-gold">
           <Sparkles className="h-6 w-6" /> إعداد اللعبة
         </h2>
-        <p className="mb-5 text-sm text-muted-foreground">
-          المزاد لعبة بين فريقين: تختارون فئة وصعوبة، ثم تتزايدون على عدد الإجابات. الفريق الذي يحقق مزاده يأخذ النقاط — وتنتهي اللعبة عند انتهاء الأسئلة أو بضغط "إنهاء المباراة".
-        </p>
+        <p className="mb-5 text-sm text-muted-foreground">اختر نمط اللعبة، أسماء الفرق، ثم الفئات.</p>
+
+        {/* Mode picker */}
+        <div className="mb-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setMode("classic")}
+            className={`rounded-xl border-2 p-4 text-right transition-all hover-scale ${
+              mode === "classic" ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-secondary hover:border-gold/50"
+            }`}
+          >
+            <div className="mb-1 flex items-center gap-2 font-black">
+              <Gavel className="h-5 w-5" /> المزاد الكبير
+            </div>
+            <div className="text-xs opacity-90">النمط الكلاسيكي: لوحة فئات × صعوبات + مزايدة وقوى خاصة.</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("lightning")}
+            className={`rounded-xl border-2 p-4 text-right transition-all hover-scale ${
+              mode === "lightning" ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-secondary hover:border-gold/50"
+            }`}
+          >
+            <div className="mb-1 flex items-center gap-2 font-black">
+              <Bolt className="h-5 w-5" /> التحدي السريع
+            </div>
+            <div className="text-xs opacity-90">8 فئات، 5 أسئلة لكل فئة، 30 ثانية، أنتم تحددون: 200/400/600.</div>
+          </button>
+        </div>
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -162,29 +219,35 @@ function SetupScreen() {
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-all hover:bg-accent hover:border-gold/40">
-            <input type="checkbox" checked={referee} onChange={(e) => setReferee(e.target.checked)}
-              className="h-5 w-5 accent-[var(--gold)]" />
-            <div>
-              <div className="font-bold">وضع شيخ المزاد</div>
-              <div className="text-xs text-muted-foreground">يدير شخص ثالث اللعبة ويتحقق من الإجابات يدويًا</div>
-            </div>
-          </label>
+          {mode === "classic" && (
+            <>
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-all hover:bg-accent hover:border-gold/40">
+                <input type="checkbox" checked={referee} onChange={(e) => setReferee(e.target.checked)} className="h-5 w-5 accent-[var(--gold)]" />
+                <div>
+                  <div className="font-bold">وضع شيخ المزاد</div>
+                  <div className="text-xs text-muted-foreground">يدير شخص ثالث اللعبة ويتحقق من الإجابات يدويًا</div>
+                </div>
+              </label>
 
-          <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-all hover:bg-accent hover:border-gold/40">
-            <input type="checkbox" checked={powerUpsEnabled} onChange={(e) => setPowerUpsEnabled(e.target.checked)}
-              className="h-5 w-5 accent-[var(--gold)]" />
-            <div>
-              <div className="font-bold">تفعيل القوى الخاصة</div>
-              <div className="text-xs text-muted-foreground">×2 نقاط، -2 من المطلوب، سرقة، تجميد الوقت</div>
-            </div>
-          </label>
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-all hover:bg-accent hover:border-gold/40">
+                <input type="checkbox" checked={powerUpsEnabled} onChange={(e) => setPowerUpsEnabled(e.target.checked)} className="h-5 w-5 accent-[var(--gold)]" />
+                <div>
+                  <div className="font-bold">تفعيل القوى الخاصة</div>
+                  <div className="text-xs text-muted-foreground">×2 نقاط، -2 من المطلوب، سرقة، تجميد الوقت</div>
+                </div>
+              </label>
+            </>
+          )}
         </div>
       </Card>
 
       <Card className="bg-card p-6 shadow-gold">
         <h2 className="mb-3 text-2xl font-bold text-gold">اختر الفئات</h2>
-        <p className="mb-4 text-sm text-muted-foreground">اختر 3 فئات على الأقل ({selected.length} مختارة)</p>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {mode === "lightning"
+            ? `اختر بالضبط ${lightningTarget} فئات (${selected.length}/${lightningTarget})`
+            : `اختر 3 فئات على الأقل (${selected.length} مختارة)`}
+        </p>
         <div className="scrollbar-hidden grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto overflow-x-hidden touch-pan-y sm:grid-cols-3">
           {allCats.map((c) => {
             const on = selected.includes(c);
@@ -192,26 +255,37 @@ function SetupScreen() {
             const seen = seenByCat[c] ?? 0;
             const pct = total > 0 ? Math.min(100, Math.round((seen / total) * 100)) : 0;
             const complete = pct >= 100;
+            const disabled = !on && selected.length >= maxAllowed;
             return (
-              <button key={c} onClick={() => toggleCat(c)}
-                className={`relative overflow-hidden rounded-lg border p-3 text-sm font-bold transition-all hover-scale ${
+              <button
+                key={c}
+                onClick={() => toggleCat(c)}
+                disabled={disabled}
+                className={`relative overflow-hidden rounded-lg border p-3 text-sm font-bold transition-all hover-scale disabled:opacity-40 disabled:hover:scale-100 ${
                   on ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-secondary text-foreground hover:border-gold/50"
-                }`}>
+                }`}
+              >
                 <div className="flex flex-col items-center gap-1.5">
                   <CategoryIcon name={c} size={20} />
                   <span className="leading-tight">{c}</span>
                   <span className={`text-[10px] font-bold tabular-nums ${
-                    on
-                      ? "text-primary-foreground/85"
-                      : complete ? "text-gold" : "text-muted-foreground"
+                    on ? "text-primary-foreground/95" : complete ? "text-gold" : "text-muted-foreground"
                   }`}>
                     {complete ? "مكتمل ✓" : `${pct}% مُستخدم`}
                   </span>
                 </div>
-                <div className={`absolute inset-x-0 bottom-0 h-1 ${on ? "bg-primary-foreground/20" : "bg-background/40"}`}>
+                {/* Progress bar — high-contrast track + bar that's visible on both selected (gold) and unselected (dark) cards */}
+                <div
+                  className="absolute inset-x-1.5 bottom-1 h-1.5 overflow-hidden rounded-full"
+                  style={{ backgroundColor: on ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.10)" }}
+                >
                   <div
-                    className={on ? "h-full bg-primary-foreground/70" : "h-full bg-gold-gradient"}
-                    style={{ width: `${pct}%` }}
+                    className="h-full rounded-full transition-all duration-700"
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: on ? "#ffffff" : "var(--gold)",
+                      boxShadow: on ? "none" : "0 0 8px color-mix(in oklab, var(--gold) 70%, transparent)",
+                    }}
                   />
                 </div>
               </button>
@@ -221,7 +295,7 @@ function SetupScreen() {
 
         <Button
           onClick={start}
-          disabled={selected.length < 3}
+          disabled={selected.length < minRequired || (mode === "lightning" && selected.length !== lightningTarget)}
           className="mt-6 w-full bg-gold-gradient text-lg font-black text-primary-foreground transition-all hover:opacity-90 hover-scale shadow-gold disabled:opacity-50 disabled:hover:scale-100"
         >
           ابدأ اللعبة
@@ -231,7 +305,7 @@ function SetupScreen() {
   );
 }
 
-// =============== BOARD ===============
+// =============== BOARD (CLASSIC) ===============
 function BoardScreen() {
   const selectedCategories = useGame((s) => s.selectedCategories);
   const takenCells = useGame((s) => s.takenCells);
@@ -239,6 +313,7 @@ function BoardScreen() {
   const teamA = useGame((s) => s.teamA);
   const teamB = useGame((s) => s.teamB);
   const pickCell = useGame((s) => s.pickCell);
+  const switchTurn = useGame((s) => s.switchTurn);
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
 
@@ -272,10 +347,13 @@ function BoardScreen() {
       <ScoreBar />
 
       <Card className="bg-card p-4 shadow-gold">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold text-gold">
             دور <span className={turn === "A" ? "text-[var(--team-a)]" : "text-[var(--team-b)]"}>{turnTeam.name}</span> لاختيار الفئة
           </h2>
+          <Button onClick={switchTurn} variant="outline" size="sm" className="gap-2 hover-scale">
+            <Repeat className="h-4 w-4" /> تبديل الدور
+          </Button>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -302,7 +380,6 @@ function BoardScreen() {
                 <div className="space-y-2">
                   {([200, 400, 600] as Difficulty[]).map((d) => (
                     <div key={d} className="grid grid-cols-2 gap-2">
-                      {/* In RTL: first column (right) = Team A, second column (left) = Team B */}
                       {([0, 1] as const).map((slot) => {
                         const taken = isTaken(c, d, slot);
                         const slotColor = slot === 0 ? "var(--team-a)" : "var(--team-b)";
@@ -368,29 +445,14 @@ function TeamCard({ team, active, color, onAdjust }: { team: { name: string; sco
           <div className="text-lg font-bold truncate" style={{ color }}>{team.name}</div>
         </div>
         <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => onAdjust(-50)}
-            className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-destructive/50 hover:text-destructive transition-colors"
-            title="-50"
-            aria-label="إنقاص النقاط"
-          >
+          <button onClick={() => onAdjust(-50)} className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-destructive/50 hover:text-destructive transition-colors" title="-50" aria-label="إنقاص النقاط">
             <Minus className="h-3.5 w-3.5" />
           </button>
           <div className="text-3xl font-black text-gold tabular-nums">{team.score}</div>
-          <button
-            onClick={() => onAdjust(50)}
-            className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-gold/60 hover:text-gold transition-colors"
-            title="+50"
-            aria-label="زيادة النقاط"
-          >
+          <button onClick={() => onAdjust(50)} className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-gold/60 hover:text-gold transition-colors" title="+50" aria-label="زيادة النقاط">
             <Plus className="h-3.5 w-3.5" />
           </button>
-          <button
-            onClick={() => { setEditing((v) => !v); setVal(""); }}
-            className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-gold/60 hover:text-gold transition-colors"
-            title="تعديل النقاط"
-            aria-label="تعديل النقاط"
-          >
+          <button onClick={() => { setEditing((v) => !v); setVal(""); }} className="grid h-7 w-7 place-items-center rounded-md border border-border bg-background/60 text-foreground hover:border-gold/60 hover:text-gold transition-colors" title="تعديل النقاط" aria-label="تعديل النقاط">
             <Pencil className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -398,11 +460,8 @@ function TeamCard({ team, active, color, onAdjust }: { team: { name: string; sco
       {editing && (
         <div className="mt-2 flex items-center gap-2 animate-fade-in">
           <Input
-            type="number"
-            inputMode="numeric"
-            placeholder="مثال: 100 أو -100"
-            value={val}
-            onChange={(e) => setVal(e.target.value)}
+            type="number" inputMode="numeric" placeholder="مثال: 100 أو -100"
+            value={val} onChange={(e) => setVal(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 const n = parseInt(val, 10);
@@ -411,16 +470,10 @@ function TeamCard({ team, active, color, onAdjust }: { team: { name: string; sco
             }}
             className="h-8 bg-background"
           />
-          <Button
-            size="sm"
-            onClick={() => {
-              const n = parseInt(val, 10);
-              if (Number.isFinite(n)) { onAdjust(n); setEditing(false); setVal(""); }
-            }}
-            className="h-8 bg-gold-gradient text-primary-foreground"
-          >
-            تطبيق
-          </Button>
+          <Button size="sm" onClick={() => {
+            const n = parseInt(val, 10);
+            if (Number.isFinite(n)) { onAdjust(n); setEditing(false); setVal(""); }
+          }} className="h-8 bg-gold-gradient text-primary-foreground">تطبيق</Button>
         </div>
       )}
     </Card>
@@ -500,9 +553,7 @@ function BiddingScreen() {
             <span className="text-gold-soft"> (عدد {currentQuestion.min_count})</span>
           )}
         </h2>
-        <p className="mb-6 text-sm text-muted-foreground">
-          ابدأ المزايدة من 0 — كل فريق يضع عدد الإجابات التي يستطيع تقديمها، وأعلى مزاد يأخذ الدور.
-        </p>
+        <p className="mb-6 text-sm text-muted-foreground">ابدأ المزايدة من 0 — أعلى مزاد يأخذ الدور.</p>
 
         <div className="mb-6 flex items-center justify-center gap-4">
           <div className="text-center">
@@ -528,11 +579,8 @@ function BiddingScreen() {
               </div>
               <div className="mt-2 flex gap-2">
                 <Input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="مزاد مخصص"
-                  value={custom}
-                  onChange={(e) => setCustom(e.target.value)}
+                  type="number" inputMode="numeric" placeholder="مزاد مخصص"
+                  value={custom} onChange={(e) => setCustom(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") bidCustom(team, custom); }}
                   className="bg-background"
                 />
@@ -577,7 +625,7 @@ function PowerBtn({ icon, label, available, active, onClick }: { icon: React.Rea
   );
 }
 
-// =============== PLAYING ===============
+// =============== PLAYING (CLASSIC) ===============
 function PlayingScreen() {
   const currentQuestion = useGame((s) => s.currentQuestion);
   const currentBid = useGame((s) => s.currentBid);
@@ -601,17 +649,17 @@ function PlayingScreen() {
   const [timeLeft, setTimeLeft] = useState(totalTime);
   const [running, setRunning] = useState(false);
   const [answersShown, setAnswersShown] = useState(false);
-  const tickRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Robust timer (no rerun bug). Resume continues from current timeLeft.
   useEffect(() => {
     if (!running) return;
-    tickRef.current = setInterval(() => {
+    const id = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { if (tickRef.current) clearInterval(tickRef.current); setRunning(false); return 0; }
+        if (t <= 1) { clearInterval(id); setRunning(false); return 0; }
         return t - 1;
       });
     }, 1000);
-    return () => { if (tickRef.current) clearInterval(tickRef.current); };
+    return () => clearInterval(id);
   }, [running]);
 
   if (!currentQuestion || !currentBidder) return null;
@@ -620,22 +668,29 @@ function PlayingScreen() {
   const target = currentBid;
   const success = achievedCount >= target;
 
+  const resetTimer = () => { setRunning(false); setTimeLeft(totalTime); };
+
   return (
     <div className="space-y-4 animate-fade-in">
       <ScoreBar />
       <Card className="bg-card p-6 shadow-gold-lg">
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <span className="text-sm font-bold" style={{ color: teamColor }}>{team.name} يلعب الآن</span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <span className={`text-3xl font-black tabular-nums transition-colors ${timeLeft <= 10 && running ? "text-destructive" : "text-gold"}`}>{timeLeft}s</span>
-            {!running && timeLeft === totalTime && (
+            {!running && timeLeft > 0 && (
               <Button onClick={() => setRunning(true)} size="sm" className="gap-2 bg-gold-gradient text-primary-foreground font-bold hover-scale shadow-gold">
-                <Play className="h-4 w-4" /> ابدأ المؤقت
+                <Play className="h-4 w-4" /> {timeLeft === totalTime ? "ابدأ المؤقت" : "استئناف"}
               </Button>
             )}
             {running && (
-              <Button onClick={() => setRunning(false)} variant="outline" size="sm" className="hover-scale">إيقاف</Button>
+              <Button onClick={() => setRunning(false)} variant="outline" size="sm" className="gap-2 hover-scale">
+                <Pause className="h-4 w-4" /> إيقاف
+              </Button>
             )}
+            <Button onClick={resetTimer} variant="outline" size="sm" className="gap-2 hover-scale" title="إعادة ضبط المؤقت">
+              <RotateCcw className="h-4 w-4" />
+            </Button>
           </div>
         </div>
         <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">
@@ -650,8 +705,7 @@ function PlayingScreen() {
         </div>
 
         <div className="mb-4 h-3 w-full overflow-hidden rounded-full bg-background">
-          <div className="h-full bg-gold-gradient transition-all duration-500"
-            style={{ width: `${Math.min(100, (achievedCount / target) * 100)}%` }} />
+          <div className="h-full bg-gold-gradient transition-all duration-500" style={{ width: `${Math.min(100, (achievedCount / target) * 100)}%` }} />
         </div>
         <div className="mb-4 text-center text-lg font-bold">
           {achievedCount} / {target} {success && <span className="text-gold animate-pulse">✓ نجح!</span>}
@@ -705,8 +759,21 @@ function RevealScreen() {
   const history = useGame((s) => s.history);
   const nextRound = useGame((s) => s.nextRound);
   const endMatch = useGame((s) => s.endMatch);
+  const applyPointsOverride = useGame((s) => s.applyPointsOverride);
+  const teamA = useGame((s) => s.teamA);
+  const teamB = useGame((s) => s.teamB);
   const last = history[history.length - 1];
-  if (!currentQuestion) return null;
+  const [override, setOverride] = useState<"full" | "half">("full");
+  if (!currentQuestion || !last) return null;
+  const winnerName = last.winner === "A" ? teamA.name : last.winner === "B" ? teamB.name : "";
+  const fullPts = last.difficulty;
+  const halfPts = Math.floor(fullPts / 2);
+
+  const apply = (m: "full" | "half") => {
+    setOverride(m);
+    applyPointsOverride(m);
+  };
+
   return (
     <div className="space-y-4 animate-fade-in">
       <ScoreBar />
@@ -720,11 +787,36 @@ function RevealScreen() {
             </div>
           ))}
         </div>
-        {last && (
-          <div className="mt-5 rounded-lg bg-background/40 p-4 text-center text-sm">
-            النتيجة: <span className="font-black text-gold">{last.achieved}</span> من <span className="font-black">{last.bidValue}</span>
+        <div className="mt-5 rounded-lg bg-background/40 p-4 text-center text-sm">
+          النتيجة: <span className="font-black text-gold">{last.achieved}</span> من <span className="font-black">{last.bidValue}</span>
+        </div>
+
+        {last.winner && (
+          <div className="mt-4 rounded-xl border border-border bg-background/40 p-4">
+            <div className="mb-2 text-center text-sm text-muted-foreground">
+              النقاط الممنوحة لـ <span className="font-bold text-foreground">{winnerName}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => apply("full")}
+                className={`rounded-lg border-2 p-3 text-center font-black transition-all hover-scale ${
+                  override === "full" ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-background/60 text-foreground hover:border-gold/50"
+                }`}
+              >
+                النقاط كاملة ({fullPts})
+              </button>
+              <button
+                onClick={() => apply("half")}
+                className={`rounded-lg border-2 p-3 text-center font-black transition-all hover-scale ${
+                  override === "half" ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-background/60 text-foreground hover:border-gold/50"
+                }`}
+              >
+                نصف النقاط ({halfPts})
+              </button>
+            </div>
           </div>
         )}
+
         <div className="mt-6 flex justify-center gap-3">
           <Button onClick={nextRound} size="lg" className="bg-gold-gradient px-10 font-black text-primary-foreground hover-scale shadow-gold">
             الجولة التالية ←
@@ -732,6 +824,182 @@ function RevealScreen() {
           <Button onClick={endMatch} variant="outline" size="lg" className="gap-2 hover-scale">
             <Flag className="h-4 w-4" /> أنهِ المباراة
           </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+// =============== LIGHTNING MODE ===============
+function LightningBoard() {
+  const selectedCategories = useGame((s) => s.selectedCategories);
+  const lightningUsage = useGame((s) => s.lightningUsage);
+  const turn = useGame((s) => s.turn);
+  const teamA = useGame((s) => s.teamA);
+  const teamB = useGame((s) => s.teamB);
+  const pickLightning = useGame((s) => s.pickLightningQuestion);
+  const switchTurn = useGame((s) => s.switchTurn);
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+
+  const turnTeam = turn === "A" ? teamA : teamB;
+  const handlePick = async (c: string) => {
+    if (loading) return;
+    if ((lightningUsage[c] ?? 0) >= 5) return;
+    setLoading(true);
+    try {
+      // Random difficulty among 200/400/600 for variety
+      const diffs: Difficulty[] = [200, 400, 600];
+      const d = diffs[Math.floor(Math.random() * 3)];
+      let q = await fetchQuestion(c, d, user?.id ?? null);
+      if (!q) {
+        // Try other difficulties as fallback
+        for (const alt of diffs.filter((x) => x !== d)) {
+          q = await fetchQuestion(c, alt, user?.id ?? null);
+          if (q) break;
+        }
+      }
+      if (q) pickLightning(c, q);
+      else alert("انتهت الأسئلة الجديدة في هذه الفئة. اختر فئة أخرى.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5 animate-fade-in">
+      <ScoreBar />
+      <Card className="bg-card p-4 shadow-gold">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-gold">
+            <Bolt className="h-5 w-5" /> دور <span className={turn === "A" ? "text-[var(--team-a)]" : "text-[var(--team-b)]"}>{turnTeam.name}</span>
+          </h2>
+          <Button onClick={switchTurn} variant="outline" size="sm" className="gap-2 hover-scale">
+            <Repeat className="h-4 w-4" /> تبديل الدور
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          {selectedCategories.map((c) => {
+            const used = lightningUsage[c] ?? 0;
+            const exhausted = used >= 5;
+            return (
+              <button
+                key={c}
+                disabled={exhausted || loading}
+                onClick={() => handlePick(c)}
+                className={`rounded-xl border-2 p-4 text-right transition-all hover-scale ${
+                  exhausted ? "cursor-not-allowed border-muted bg-muted/20 text-muted-foreground"
+                            : "border-border bg-background/40 hover:border-gold/60 hover:shadow-gold"
+                }`}
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <CategoryIcon name={c} size={22} />
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${exhausted ? "bg-muted text-muted-foreground" : "bg-gold-gradient text-primary-foreground"}`}>
+                    {used}/5
+                  </span>
+                </div>
+                <div className="text-base font-black text-foreground">{c}</div>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                  <div className="h-full bg-gold-gradient transition-all duration-500" style={{ width: `${(used / 5) * 100}%` }} />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function LightningPlaying() {
+  const currentQuestion = useGame((s) => s.currentQuestion);
+  const currentCategory = useGame((s) => s.currentCategory);
+  const turn = useGame((s) => s.turn);
+  const teamA = useGame((s) => s.teamA);
+  const teamB = useGame((s) => s.teamB);
+  const award = useGame((s) => s.awardLightning);
+
+  const [timeLeft, setTimeLeft] = useState(30);
+  const [running, setRunning] = useState(false);
+  const [answersShown, setAnswersShown] = useState(false);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      setTimeLeft((t) => {
+        if (t <= 1) { clearInterval(id); setRunning(false); return 0; }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  if (!currentQuestion || !currentCategory) return null;
+  const team = turn === "A" ? teamA : teamB;
+  const teamColor = turn === "A" ? "var(--team-a)" : "var(--team-b)";
+  const reset = () => { setRunning(false); setTimeLeft(30); };
+
+  return (
+    <div className="space-y-4 animate-fade-in">
+      <ScoreBar />
+      <Card className="bg-card p-6 shadow-gold-lg">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-sm font-bold" style={{ color: teamColor }}>
+            <Bolt className="h-4 w-4" /> {team.name} يلعب الآن
+          </span>
+          <div className="flex items-center gap-2">
+            <span className={`text-3xl font-black tabular-nums transition-colors ${timeLeft <= 10 && running ? "text-destructive" : "text-gold"}`}>{timeLeft}s</span>
+            {!running && timeLeft > 0 && (
+              <Button onClick={() => setRunning(true)} size="sm" className="gap-2 bg-gold-gradient text-primary-foreground font-bold hover-scale shadow-gold">
+                <Play className="h-4 w-4" /> {timeLeft === 30 ? "ابدأ" : "استئناف"}
+              </Button>
+            )}
+            {running && (
+              <Button onClick={() => setRunning(false)} variant="outline" size="sm" className="gap-2 hover-scale">
+                <Pause className="h-4 w-4" /> إيقاف
+              </Button>
+            )}
+            <Button onClick={reset} variant="outline" size="sm" className="hover-scale" title="إعادة ضبط">
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+        <div className="mb-1 text-xs text-muted-foreground">{currentCategory}</div>
+        <h2 className="mb-4 text-2xl font-black text-gold md:text-3xl">{currentQuestion.prompt}</h2>
+
+        <div className="rounded-lg border border-border bg-background/30 p-4">
+          {!answersShown ? (
+            <div className="text-center">
+              <p className="mb-3 text-sm text-muted-foreground">الإجابات مخفية. اكشفها بعد انتهاء الوقت.</p>
+              <Button onClick={() => setAnswersShown(true)} className="gap-2 bg-gold-gradient font-bold text-primary-foreground hover-scale shadow-gold">
+                <Eye className="h-4 w-4" /> اكشف الإجابات
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {currentQuestion.answers.map((a, i) => (
+                <div key={i} className="rounded-lg border border-gold/50 bg-background/60 p-3 text-center text-sm font-bold text-gold animate-fade-in" style={{ animationDelay: `${i * 40}ms` }}>
+                  {a}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 rounded-xl border border-border bg-background/40 p-4">
+          <div className="mb-3 text-center text-sm text-muted-foreground">
+            حدّدوا النقاط المستحقة لـ <span className="font-bold text-foreground">{team.name}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <Button onClick={() => award(0)} variant="outline" className="hover-scale">صفر</Button>
+            <Button onClick={() => award(200)} className="bg-gold-gradient font-black text-primary-foreground hover-scale shadow-gold">200</Button>
+            <Button onClick={() => award(400)} className="bg-gold-gradient font-black text-primary-foreground hover-scale shadow-gold">400</Button>
+            <Button onClick={() => award(600)} className="bg-gold-gradient font-black text-primary-foreground hover-scale shadow-gold">600</Button>
+          </div>
+          <p className="mt-2 text-center text-[11px] text-muted-foreground">
+            الفكرة: 0–19 إجابة ≈ 200 • 20–29 ≈ 400 • 30+ ≈ 600
+          </p>
         </div>
       </Card>
     </div>

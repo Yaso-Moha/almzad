@@ -27,7 +27,12 @@ function HistoryPage() {
           <Card key={m.id} className="bg-card p-4">
             <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
               <span>{new Date(m.date).toLocaleString("ar")}</span>
-              <span>{m.rounds} جولات</span>
+              <span className="flex items-center gap-2">
+                <span className="rounded-full bg-secondary px-2 py-0.5 font-bold text-gold">
+                  {m.mode === "lightning" ? "⚡ التحدي السريع" : "🏛 المزاد الكبير"}
+                </span>
+                <span>{m.rounds} جولات</span>
+              </span>
             </div>
             <div className="grid grid-cols-3 items-center gap-3">
               <div className="text-center">
