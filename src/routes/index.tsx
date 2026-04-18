@@ -297,7 +297,6 @@ function SetupScreen() {
               <Input value={teamB} onChange={(e) => setTeamB(e.target.value)} className="mt-1 bg-background" />
             </div>
           </div>
-
         </div>
       </Card>
 
