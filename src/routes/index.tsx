@@ -1095,6 +1095,34 @@ function FinishedScreen() {
   );
 }
 
+function AnswersGrid({ answers, search }: { answers: string[]; search: string }) {
+  const q = search.trim().toLowerCase();
+  const norm = (s: string) =>
+    s.toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/[إأآا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  const nq = norm(q);
+  const filtered = q
+    ? answers
+        .map((a, i) => ({ a, i }))
+        .filter(({ a }) => norm(a).includes(nq))
+    : answers.map((a, i) => ({ a, i }));
+  if (filtered.length === 0) {
+    return <div className="py-4 text-center text-sm text-muted-foreground">لا توجد إجابة مطابقة</div>;
+  }
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {filtered.map(({ a, i }) => (
+        <div
+          key={i}
+          className="rounded-lg border border-gold/50 bg-background/60 p-3 text-center text-sm font-bold text-gold animate-fade-in"
+          style={{ animationDelay: `${(i % 12) * 30}ms` }}
+        >
+          {a}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Confetti() {
   const pieces = Array.from({ length: 60 });
   return (
