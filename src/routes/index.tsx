@@ -1027,12 +1027,15 @@ function LightningPlaying() {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {currentQuestion.answers.map((a, i) => (
-                <div key={i} className="rounded-lg border border-gold/50 bg-background/60 p-3 text-center text-sm font-bold text-gold animate-fade-in" style={{ animationDelay: `${i * 40}ms` }}>
-                  {a}
-                </div>
-              ))}
+            <div className="space-y-3">
+              <Input
+                type="search"
+                placeholder="ابحث عن إجابة..."
+                value={answerSearch}
+                onChange={(e) => setAnswerSearch(e.target.value)}
+                className="bg-background"
+              />
+              <AnswersGrid answers={currentQuestion.answers} search={answerSearch} />
             </div>
           )}
         </div>
