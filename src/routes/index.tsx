@@ -220,18 +220,15 @@ function SetupScreen() {
   const [mode, setMode] = useState<GameMode>("classic");
   const [teamA, setTeamA] = useState("الأسود");
   const [teamB, setTeamB] = useState("النسور");
-  const [referee, setReferee] = useState(false);
-  const [powerUpsEnabled, setPowerUpsEnabled] = useState(true);
+  const referee = false;
+  const powerUpsEnabled = true;
   const [allCats, setAllCats] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [totals, setTotals] = useState<Record<string, number>>({});
   const [seenByCat, setSeenByCat] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    listCategories().then((cs) => {
-      setAllCats(cs);
-      setSelected(cs.slice(0, 6));
-    });
+    listCategories().then(setAllCats);
     categoryTotals().then(setTotals);
     if (user) userSeenByCategory(user.id).then(setSeenByCat);
   }, [user]);
