@@ -703,6 +703,7 @@ function PlayingScreen() {
   const [timeLeft, setTimeLeft] = useState(totalTime);
   const [running, setRunning] = useState(false);
   const [answersShown, setAnswersShown] = useState(false);
+  const [answerSearch, setAnswerSearch] = useState("");
 
   // Robust timer (no rerun bug). Resume continues from current timeLeft.
   useEffect(() => {
