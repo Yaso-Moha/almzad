@@ -8,6 +8,9 @@ let _allQuestionsCache: { rows: QRow[]; at: number } | null = null;
 let _seenCache: { userId: string; ids: Set<string>; at: number } | null = null;
 
 const CACHE_TTL = 60_000; // 1 min
+// Bump this when the questions table is updated to invalidate any persisted client caches.
+const QUESTIONS_VERSION = "v2";
+void QUESTIONS_VERSION;
 
 async function getAllQuestions(): Promise<QRow[]> {
   const now = Date.now();
