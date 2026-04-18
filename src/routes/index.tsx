@@ -300,8 +300,6 @@ function SetupScreen() {
 
         </div>
       </Card>
-        </div>
-      </Card>
 
       <Card className="bg-card p-6 shadow-gold">
         <h2 className="mb-3 text-2xl font-bold text-gold">اختر الفئات</h2>
