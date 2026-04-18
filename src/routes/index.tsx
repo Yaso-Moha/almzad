@@ -221,7 +221,7 @@ function SetupScreen() {
   const [teamA, setTeamA] = useState("الأسود");
   const [teamB, setTeamB] = useState("النسور");
   const referee = false;
-  const powerUpsEnabled = true;
+  const powerUpsEnabled = false;
   const [allCats, setAllCats] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [totals, setTotals] = useState<Record<string, number>>({});
