@@ -220,18 +220,15 @@ function SetupScreen() {
   const [mode, setMode] = useState<GameMode>("classic");
   const [teamA, setTeamA] = useState("الأسود");
   const [teamB, setTeamB] = useState("النسور");
-  const [referee, setReferee] = useState(false);
-  const [powerUpsEnabled, setPowerUpsEnabled] = useState(true);
+  const referee = false;
+  const powerUpsEnabled = true;
   const [allCats, setAllCats] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [totals, setTotals] = useState<Record<string, number>>({});
   const [seenByCat, setSeenByCat] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    listCategories().then((cs) => {
-      setAllCats(cs);
-      setSelected(cs.slice(0, 6));
-    });
+    listCategories().then(setAllCats);
     categoryTotals().then(setTotals);
     if (user) userSeenByCategory(user.id).then(setSeenByCat);
   }, [user]);
@@ -301,25 +298,6 @@ function SetupScreen() {
             </div>
           </div>
 
-          {mode === "classic" && (
-            <>
-              <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-all hover:bg-accent hover:border-gold/40">
-                <input type="checkbox" checked={referee} onChange={(e) => setReferee(e.target.checked)} className="h-5 w-5 accent-[var(--gold)]" />
-                <div>
-                  <div className="font-bold">وضع شيخ المزاد</div>
-                  <div className="text-xs text-muted-foreground">يدير شخص ثالث اللعبة ويتحقق من الإجابات يدويًا</div>
-                </div>
-              </label>
-
-              <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 transition-all hover:bg-accent hover:border-gold/40">
-                <input type="checkbox" checked={powerUpsEnabled} onChange={(e) => setPowerUpsEnabled(e.target.checked)} className="h-5 w-5 accent-[var(--gold)]" />
-                <div>
-                  <div className="font-bold">تفعيل القوى الخاصة</div>
-                  <div className="text-xs text-muted-foreground">×2 نقاط، -2 من المطلوب، سرقة، تجميد الوقت</div>
-                </div>
-              </label>
-            </>
-          )}
         </div>
       </Card>
 
