@@ -34,6 +34,7 @@ function GamePage() {
   const { user, loading } = useAuth();
   const phase = useGame((s) => s.phase);
   const exitMatch = useGame((s) => s.exitMatch);
+  const [confirmEnd, setConfirmEnd] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -59,9 +60,7 @@ function GamePage() {
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => {
-                if (confirm("هل تريد إنهاء المباراة الحالية والعودة لشاشة الإعداد؟")) exitMatch();
-              }}
+              onClick={() => setConfirmEnd(true)}
               className="gap-2 hover-scale"
             >
               <X className="h-4 w-4" /> إنهاء المباراة
@@ -75,6 +74,31 @@ function GamePage() {
           <UserMenu />
         </div>
       </header>
+
+      <AlertDialog open={confirmEnd} onOpenChange={setConfirmEnd}>
+        <AlertDialogContent className="border-gold/30 bg-card text-right">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-gold-gradient text-xl">
+              إنهاء المباراة الحالية؟
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              ستخرج من المباراة الحالية وتعود إلى شاشة الإعداد. لن يتم حفظ المباراة في السجل.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row-reverse gap-2 sm:flex-row-reverse sm:space-x-0">
+            <AlertDialogAction
+              onClick={() => {
+                exitMatch();
+                toast.success("تم إنهاء المباراة");
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              نعم، أنهِ المباراة
+            </AlertDialogAction>
+            <AlertDialogCancel className="mt-0">تراجع</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <main className="mx-auto max-w-7xl">
         {phase === "setup" && <SetupScreen />}
