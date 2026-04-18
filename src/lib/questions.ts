@@ -9,13 +9,22 @@ let _seenCache: { userId: string; ids: Set<string>; at: number } | null = null;
 
 const CACHE_TTL = 10_000; // 10s — short so newly added questions show up quickly
 
+const PAGE_SIZE = 1000;
+
 async function getAllQuestions(): Promise<QRow[]> {
   const now = Date.now();
   if (_allQuestionsCache && now - _allQuestionsCache.at < CACHE_TTL) return _allQuestionsCache.rows;
-  const { data } = await supabase
-    .from("questions")
-    .select("id,category,difficulty,prompt,answers,min_count,is_limited");
-  const rows = (data ?? []) as unknown as QRow[];
+  // Supabase caps each query at 1000 rows by default — paginate to fetch the full set.
+  const rows: QRow[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("questions")
+      .select("id,category,difficulty,prompt,answers,min_count,is_limited")
+      .range(from, from + PAGE_SIZE - 1);
+    if (error || !data || data.length === 0) break;
+    rows.push(...(data as unknown as QRow[]));
+    if (data.length < PAGE_SIZE) break;
+  }
   _allQuestionsCache = { rows, at: now };
   return rows;
 }
@@ -23,11 +32,17 @@ async function getAllQuestions(): Promise<QRow[]> {
 async function getSeenIds(userId: string): Promise<Set<string>> {
   const now = Date.now();
   if (_seenCache && _seenCache.userId === userId && now - _seenCache.at < CACHE_TTL) return _seenCache.ids;
-  const { data } = await supabase
-    .from("seen_questions")
-    .select("question_id")
-    .eq("user_id", userId);
-  const ids = new Set<string>((data ?? []).map((s) => s.question_id as string));
+  const ids = new Set<string>();
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("seen_questions")
+      .select("question_id")
+      .eq("user_id", userId)
+      .range(from, from + PAGE_SIZE - 1);
+    if (error || !data || data.length === 0) break;
+    for (const s of data) ids.add(s.question_id as string);
+    if (data.length < PAGE_SIZE) break;
+  }
   _seenCache = { userId, ids, at: now };
   return ids;
 }
