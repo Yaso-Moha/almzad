@@ -34,12 +34,22 @@ async function getSeenIds(userId: string): Promise<Set<string>> {
 
 export async function fetchQuestion(
   category: string,
-  difficulty: Difficulty,
+  difficulty: Difficulty | null,
   userId: string | null,
   excludeIds: string[] = [],
+  options: { minAnswers?: number } = {},
 ): Promise<Question | null> {
   const all = await getAllQuestions();
-  const pool = all.filter((q) => q.category === category && q.difficulty === difficulty);
+  const minA = options.minAnswers ?? 0;
+  const pool = all.filter((q) => {
+    if (q.category !== category) return false;
+    if (difficulty !== null && q.difficulty !== difficulty) return false;
+    if (minA > 0) {
+      const len = Array.isArray(q.answers) ? (q.answers as unknown[]).length : 0;
+      if (len < minA) return false;
+    }
+    return true;
+  });
   if (pool.length === 0) return null;
 
   const seenIds = userId ? await getSeenIds(userId) : new Set<string>();

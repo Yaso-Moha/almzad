@@ -848,19 +848,10 @@ function LightningBoard() {
     if ((lightningUsage[c] ?? 0) >= 5) return;
     setLoading(true);
     try {
-      // Random difficulty among 200/400/600 for variety
-      const diffs: Difficulty[] = [200, 400, 600];
-      const d = diffs[Math.floor(Math.random() * 3)];
-      let q = await fetchQuestion(c, d, user?.id ?? null);
-      if (!q) {
-        // Try other difficulties as fallback
-        for (const alt of diffs.filter((x) => x !== d)) {
-          q = await fetchQuestion(c, alt, user?.id ?? null);
-          if (q) break;
-        }
-      }
+      // Lightning Challenge: only questions with 30+ possible answers, any difficulty
+      const q = await fetchQuestion(c, null, user?.id ?? null, [], { minAnswers: 30 });
       if (q) pickLightning(c, q);
-      else alert("انتهت الأسئلة الجديدة في هذه الفئة. اختر فئة أخرى.");
+      else alert("انتهت أسئلة التحدي السريع في هذه الفئة. اختر فئة أخرى.");
     } finally {
       setLoading(false);
     }
