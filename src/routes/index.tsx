@@ -972,6 +972,7 @@ function LightningPlaying() {
   const [timeLeft, setTimeLeft] = useState(30);
   const [running, setRunning] = useState(false);
   const [answersShown, setAnswersShown] = useState(false);
+  const [answerSearch, setAnswerSearch] = useState("");
 
   useEffect(() => {
     if (!running) return;
