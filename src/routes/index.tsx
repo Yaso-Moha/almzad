@@ -176,7 +176,7 @@ function UserMenu() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row-reverse gap-2 sm:flex-row-reverse sm:space-x-0">
-            <AlertDialogAction onClick={doResetSeen} className="bg-gradient-to-r from-amber-500 to-yellow-600 text-black hover:opacity-90">
+            <AlertDialogAction onClick={doResetSeen} className="bg-gold-gradient text-background hover:opacity-90">
               نعم، امسح السجل
             </AlertDialogAction>
             <AlertDialogCancel className="mt-0">تراجع</AlertDialogCancel>
