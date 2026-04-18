@@ -13,6 +13,17 @@ import {
   Eye, Play, Flag, Plus, Pencil, Shuffle, Pause, Repeat, Bolt, Gavel, Trash2,
 } from "lucide-react";
 import { CategoryIcon } from "@/lib/category-icons";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
   component: GamePage,
@@ -23,6 +34,7 @@ function GamePage() {
   const { user, loading } = useAuth();
   const phase = useGame((s) => s.phase);
   const exitMatch = useGame((s) => s.exitMatch);
+  const [confirmEnd, setConfirmEnd] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -48,9 +60,7 @@ function GamePage() {
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => {
-                if (confirm("هل تريد إنهاء المباراة الحالية والعودة لشاشة الإعداد؟")) exitMatch();
-              }}
+              onClick={() => setConfirmEnd(true)}
               className="gap-2 hover-scale"
             >
               <X className="h-4 w-4" /> إنهاء المباراة
@@ -64,6 +74,31 @@ function GamePage() {
           <UserMenu />
         </div>
       </header>
+
+      <AlertDialog open={confirmEnd} onOpenChange={setConfirmEnd}>
+        <AlertDialogContent className="border-gold/30 bg-card text-right">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-gold-gradient text-xl">
+              إنهاء المباراة الحالية؟
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              ستخرج من المباراة الحالية وتعود إلى شاشة الإعداد. لن يتم حفظ المباراة في السجل.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row-reverse gap-2 sm:flex-row-reverse sm:space-x-0">
+            <AlertDialogAction
+              onClick={() => {
+                exitMatch();
+                toast.success("تم إنهاء المباراة");
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              نعم، أنهِ المباراة
+            </AlertDialogAction>
+            <AlertDialogCancel className="mt-0">تراجع</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <main className="mx-auto max-w-7xl">
         {phase === "setup" && <SetupScreen />}
@@ -84,24 +119,25 @@ function UserMenu() {
   const clearMatchHistory = useGame((s) => s.clearMatchHistory);
   const resetAll = useGame((s) => s.resetAll);
   const [open, setOpen] = useState(false);
+  const [confirmSeen, setConfirmSeen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   if (!user) return null;
   const name = (user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "ضيف";
 
-  const handleResetSeen = async () => {
-    if (!confirm("هل تريد إعادة تعيين الأسئلة التي شاهدتها؟ سيُسمح بظهورها لك من جديد.")) return;
+  const doResetSeen = async () => {
     await resetSeenQuestions(user.id);
     setOpen(false);
-    alert("تم إعادة تعيين الأسئلة المشاهدة.");
+    setConfirmSeen(false);
+    toast.success("تم مسح سجل الأسئلة المشاهدة بنجاح");
   };
 
-  const handleResetEverything = async () => {
-    if (!confirm("⚠️ سيؤدي هذا إلى إعادة تعيين الحساب بالكامل: الأسئلة المشاهدة + سجل المباريات + المباراة الحالية. هل أنت متأكد؟")) return;
-    if (!confirm("تأكيد أخير: هل أنت متأكد بنسبة 100٪؟ لا يمكن التراجع عن هذا الإجراء.")) return;
+  const doResetEverything = async () => {
     await resetSeenQuestions(user.id);
     clearMatchHistory();
     resetAll();
     setOpen(false);
-    alert("تمت إعادة تعيين حسابك بالكامل ✓");
+    setConfirmReset(false);
+    toast.success("تمت تهيئة الحساب بالكامل ✓");
   };
 
   return (
@@ -110,16 +146,16 @@ function UserMenu() {
         <UserIcon className="h-4 w-4" /> {name}
       </Button>
       {open && (
-        <div className="absolute left-0 top-full z-[100] mt-2 w-64 rounded-lg border border-border bg-card p-2 shadow-gold-lg animate-fade-in">
+        <div className="absolute left-0 top-full z-[100] mt-2 w-72 rounded-lg border border-border bg-card p-2 shadow-gold-lg animate-fade-in">
           <div className="px-3 py-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">الحساب</div>
-          <button onClick={handleResetSeen} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm hover:bg-accent transition-colors">
-            <RotateCcw className="h-4 w-4" /> إعادة تعيين الأسئلة المشاهدة
+          <button onClick={() => setConfirmSeen(true)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm hover:bg-accent transition-colors">
+            <RotateCcw className="h-4 w-4" /> مسح الأسئلة المشاهدة
           </button>
           <button
-            onClick={handleResetEverything}
+            onClick={() => setConfirmReset(true)}
             className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm text-destructive hover:bg-destructive/10 transition-colors"
           >
-            <Trash2 className="h-4 w-4" /> إعادة تعيين الحساب بالكامل
+            <Trash2 className="h-4 w-4" /> تهيئة الحساب من جديد
           </button>
           <div className="my-1 border-t border-border" />
           <button onClick={signOut} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm text-destructive hover:bg-destructive/10 transition-colors">
@@ -127,6 +163,52 @@ function UserMenu() {
           </button>
         </div>
       )}
+
+      <AlertDialog open={confirmSeen} onOpenChange={setConfirmSeen}>
+        <AlertDialogContent className="border-gold/30 bg-card text-right">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-gold-gradient text-xl flex items-center gap-2 justify-end">
+              مسح الأسئلة المشاهدة
+              <RotateCcw className="h-5 w-5 text-gold" />
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              سيتم حذف سجل الأسئلة التي شاهدتها سابقًا، وستظهر لك جميع الأسئلة من جديد كأنك تلعب لأول مرة. لن يتأثر سجل المباريات.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row-reverse gap-2 sm:flex-row-reverse sm:space-x-0">
+            <AlertDialogAction onClick={doResetSeen} className="bg-gold-gradient text-background hover:opacity-90">
+              نعم، امسح السجل
+            </AlertDialogAction>
+            <AlertDialogCancel className="mt-0">تراجع</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>
+        <AlertDialogContent className="border-destructive/40 bg-card text-right">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-destructive text-xl flex items-center gap-2 justify-end">
+              تهيئة الحساب بالكامل
+              <Trash2 className="h-5 w-5" />
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base space-y-2">
+              <span className="block">سيؤدي هذا الإجراء إلى حذف:</span>
+              <span className="block rounded-md bg-destructive/10 p-3 text-foreground">
+                • جميع الأسئلة المشاهدة<br />
+                • كامل سجل المباريات السابقة<br />
+                • المباراة الحالية إن وجدت
+              </span>
+              <span className="block font-semibold text-destructive">⚠️ لا يمكن التراجع عن هذا الإجراء.</span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row-reverse gap-2 sm:flex-row-reverse sm:space-x-0">
+            <AlertDialogAction onClick={doResetEverything} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              نعم، أعد تهيئة حسابي
+            </AlertDialogAction>
+            <AlertDialogCancel className="mt-0">تراجع</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
