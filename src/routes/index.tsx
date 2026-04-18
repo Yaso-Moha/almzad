@@ -645,13 +645,8 @@ function BiddingScreen() {
                 />
                 <Button onClick={() => bidCustom(team, custom)} variant="outline" className="hover-scale">زايد</Button>
               </div>
-              {powerUpsEnabled && (
-                <div className="mt-3 grid grid-cols-4 gap-1">
-                  <PowerBtn icon={<Zap className="h-4 w-4" />} label="×2" available={t.powerUps.double} active={activePowerUps.double && currentBidder === team} onClick={() => togglePowerUp(team, "double")} />
-                  <PowerBtn icon={<Minus className="h-4 w-4" />} label="-2" available={t.powerUps.minusTwo} active={activePowerUps.minusTwo && currentBidder === team} onClick={() => togglePowerUp(team, "minusTwo")} />
-                  <PowerBtn icon={<Swords className="h-4 w-4" />} label="سرقة" available={t.powerUps.steal} active={false} onClick={() => togglePowerUp(team, "steal")} />
-                  <PowerBtn icon={<Snowflake className="h-4 w-4" />} label="تجميد" available={t.powerUps.freeze} active={activePowerUps.freeze && currentBidder === team} onClick={() => togglePowerUp(team, "freeze")} />
-                </div>
+              {false && powerUpsEnabled && (
+                <div className="mt-3 hidden" />
               )}
             </div>
           ))}
