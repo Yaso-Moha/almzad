@@ -38,7 +38,7 @@ function GamePage() {
 
   return (
     <div className="min-h-screen px-4 py-6 md:px-8">
-      <header className="mx-auto mb-6 flex max-w-7xl items-center justify-between animate-fade-in">
+      <header className="relative z-50 mx-auto mb-6 flex max-w-7xl items-center justify-between animate-fade-in">
         <div className="flex items-center gap-3">
           <Crown className="h-8 w-8 text-gold" />
           <h1 className="text-3xl font-black text-gold-gradient md:text-4xl">المَزاد</h1>
@@ -110,7 +110,7 @@ function UserMenu() {
         <UserIcon className="h-4 w-4" /> {name}
       </Button>
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-2 w-64 rounded-lg border border-border bg-card p-2 shadow-gold-lg animate-fade-in">
+        <div className="absolute left-0 top-full z-[100] mt-2 w-64 rounded-lg border border-border bg-card p-2 shadow-gold-lg animate-fade-in">
           <div className="px-3 py-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">الحساب</div>
           <button onClick={handleResetSeen} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm hover:bg-accent transition-colors">
             <RotateCcw className="h-4 w-4" /> إعادة تعيين الأسئلة المشاهدة
