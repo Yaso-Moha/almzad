@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 
 export type Difficulty = 200 | 400 | 600;
 export type TeamId = "A" | "B";
+export type GameMode = "classic" | "lightning"; // classic = المزاد الكبير, lightning = التحدي السريع
 
 export interface Question {
   id: string;
@@ -55,6 +56,7 @@ export interface GameRound {
 export interface MatchHistoryEntry {
   id: string;
   date: number;
+  mode: GameMode;
   teamAName: string;
   teamBName: string;
   scoreA: number;
@@ -69,10 +71,17 @@ export type Phase =
   | "bidding"
   | "playing"
   | "reveal"
-  | "finished";
+  | "finished"
+  // Lightning-specific phases
+  | "lightning_board"
+  | "lightning_playing"
+  | "lightning_score";
 
 interface GameState {
+  mode: GameMode;
   selectedCategories: string[];
+  // Lightning: tracks how many questions used per category (max 5 each)
+  lightningUsage: Record<string, number>;
   teamA: Team;
   teamB: Team;
   turn: TeamId;
@@ -97,6 +106,7 @@ interface GameState {
   matchHistory: MatchHistoryEntry[];
 
   setupGame: (input: {
+    mode: GameMode;
     teamAName: string;
     teamBName: string;
     categories: string[];
@@ -112,11 +122,19 @@ interface GameState {
   toggleAnswer: (idx: number) => void;
   finishRound: (success: boolean) => void;
   reveal: () => void;
+  // Reveal-screen override: change winner's awarded points to half (or restore full)
+  applyPointsOverride: (mode: "full" | "half") => void;
   nextRound: () => void;
   endMatch: () => void;
   exitMatch: () => void;
   resetAll: () => void;
+  clearMatchHistory: () => void;
   adjustScore: (team: TeamId, delta: number) => void;
+  switchTurn: () => void;
+
+  // Lightning-mode actions
+  pickLightningQuestion: (category: string, question: Question) => void;
+  awardLightning: (points: 200 | 400 | 600 | 0) => void;
 }
 
 const initialTeam = (id: TeamId, name: string): Team => ({
@@ -129,7 +147,9 @@ const initialTeam = (id: TeamId, name: string): Team => ({
 export const useGame = create<GameState>()(
   persist(
     (set, get) => ({
+      mode: "classic",
       selectedCategories: [],
+      lightningUsage: {},
       teamA: initialTeam("A", "الفريق الأول"),
       teamB: initialTeam("B", "الفريق الثاني"),
       turn: "A",
@@ -148,40 +168,40 @@ export const useGame = create<GameState>()(
 
       matchHistory: [],
 
-      setupGame: ({ teamAName, teamBName, categories, refereeMode, powerUpsEnabled }) => {
+      setupGame: ({ mode, teamAName, teamBName, categories, refereeMode, powerUpsEnabled }) => {
         set({
+          mode,
           teamA: initialTeam("A", teamAName || "الفريق الأول"),
           teamB: initialTeam("B", teamBName || "الفريق الثاني"),
           selectedCategories: categories,
+          lightningUsage: {},
           refereeMode,
           powerUpsEnabled,
           turn: "A",
           roundsPlayed: 0,
           takenCells: [],
           history: [],
-          phase: "board",
+          phase: mode === "lightning" ? "lightning_board" : "board",
         });
       },
 
       pickCell: (category, difficulty, slot, question) => {
-        // For limited questions (e.g., 7 wonders), start near the cap; otherwise start at 0
-        const start = question.is_limited ? Math.max(0, (question.min_count ?? 1) - 1) : 0;
+        // Bidding always starts at 0 (flexible bidding for everyone)
         set({
           phase: "bidding",
           currentCategory: category,
           currentDifficulty: difficulty,
           currentSlot: slot,
           currentQuestion: question,
-          currentBid: start,
+          currentBid: 0,
           currentBidder: undefined,
-          bidStartingMin: start,
+          bidStartingMin: 0,
           activePowerUps: { double: false, minusTwo: false, freeze: false },
           revealedAnswers: [],
           achievedCount: 0,
         });
       },
 
-      // Replace the current question (mid-game change) without affecting bids/scores
       replaceCurrentQuestion: (question) => {
         set({
           currentQuestion: question,
@@ -191,8 +211,9 @@ export const useGame = create<GameState>()(
       },
 
       goBackToBoard: () => {
+        const isLightning = get().mode === "lightning";
         set({
-          phase: "board",
+          phase: isLightning ? "lightning_board" : "board",
           currentCategory: undefined,
           currentDifficulty: undefined,
           currentSlot: undefined,
@@ -256,7 +277,7 @@ export const useGame = create<GameState>()(
           else nextB = { ...teamB, score: teamB.score + points };
           winner = currentBidder;
         } else {
-          // Fair penalty: if achieved >= half the bid, opponent gets only half;
+          // Fair penalty: if achieved >= half the bid → opponent gets half points;
           // if below half, opponent gets full points (anti-abuse).
           const opp: TeamId = currentBidder === "A" ? "B" : "A";
           const reachedHalf = achievedCount * 2 >= currentBid;
@@ -282,6 +303,30 @@ export const useGame = create<GameState>()(
 
       reveal: () => set({ phase: "reveal" }),
 
+      // Adjust the last round's awarded points: full = original, half = floor(half)
+      applyPointsOverride: (overrideMode) => {
+        const state = get();
+        const last = state.history[state.history.length - 1];
+        if (!last || !last.winner) return;
+        const fullPoints = last.difficulty;
+        const targetPoints = overrideMode === "half" ? Math.floor(fullPoints / 2) : fullPoints;
+        // We need to know what was previously awarded for this round to compute the delta.
+        // Track it on the round entry.
+        const prevAwarded = (last as GameRound & { _awarded?: number })._awarded ?? fullPoints;
+        const delta = targetPoints - prevAwarded;
+        if (delta === 0) return;
+        const winnerId = last.winner;
+        const team = winnerId === "A" ? state.teamA : state.teamB;
+        const updated: Team = { ...team, score: Math.max(0, team.score + delta) };
+        const newHistory = [...state.history];
+        newHistory[newHistory.length - 1] = {
+          ...last,
+          ...({ _awarded: targetPoints } as Partial<GameRound>),
+        };
+        if (winnerId === "A") set({ teamA: updated, history: newHistory });
+        else set({ teamB: updated, history: newHistory });
+      },
+
       nextRound: () => {
         const { roundsPlayed, currentCategory, currentDifficulty, currentSlot, takenCells, turn, selectedCategories } = get();
         const newTaken = currentCategory && currentDifficulty && currentSlot !== undefined
@@ -289,7 +334,6 @@ export const useGame = create<GameState>()(
           : takenCells;
         const next = roundsPlayed + 1;
 
-        // Total cells available = categories × 3 difficulties × 2 slots
         const totalCells = selectedCategories.length * 6;
         const allDone = newTaken.length >= totalCells;
 
@@ -299,6 +343,7 @@ export const useGame = create<GameState>()(
           const entry: MatchHistoryEntry = {
             id: crypto.randomUUID(),
             date: Date.now(),
+            mode: get().mode,
             teamAName: a.name,
             teamBName: b.name,
             scoreA: a.score,
@@ -337,6 +382,7 @@ export const useGame = create<GameState>()(
         const entry: MatchHistoryEntry = {
           id: crypto.randomUUID(),
           date: Date.now(),
+          mode: get().mode,
           teamAName: a.name,
           teamBName: b.name,
           scoreA: a.score,
@@ -355,6 +401,7 @@ export const useGame = create<GameState>()(
         roundsPlayed: 0,
         takenCells: [],
         history: [],
+        lightningUsage: {},
         teamA: initialTeam("A", "الفريق الأول"),
         teamB: initialTeam("B", "الفريق الثاني"),
         currentCategory: undefined,
@@ -373,6 +420,7 @@ export const useGame = create<GameState>()(
         roundsPlayed: 0,
         takenCells: [],
         history: [],
+        lightningUsage: {},
         teamA: initialTeam("A", "الفريق الأول"),
         teamB: initialTeam("B", "الفريق الثاني"),
         currentCategory: undefined,
@@ -386,11 +434,80 @@ export const useGame = create<GameState>()(
         activePowerUps: { double: false, minusTwo: false, freeze: false },
       }),
 
+      clearMatchHistory: () => set({ matchHistory: [] }),
+
       adjustScore: (team, delta) => {
         const t = team === "A" ? get().teamA : get().teamB;
         const updated: Team = { ...t, score: Math.max(0, t.score + delta) };
         if (team === "A") set({ teamA: updated });
         else set({ teamB: updated });
+      },
+
+      switchTurn: () => set({ turn: get().turn === "A" ? "B" : "A" }),
+
+      // ============= LIGHTNING =============
+      pickLightningQuestion: (category, question) => {
+        const usage = get().lightningUsage;
+        set({
+          phase: "lightning_playing",
+          currentCategory: category,
+          currentDifficulty: 200,
+          currentQuestion: question,
+          achievedCount: 0,
+          revealedAnswers: [],
+          lightningUsage: { ...usage, [category]: (usage[category] ?? 0) + 1 },
+        });
+      },
+
+      awardLightning: (points) => {
+        const { turn, teamA, teamB, currentCategory, currentQuestion, lightningUsage, selectedCategories, roundsPlayed } = get();
+        if (!currentCategory || !currentQuestion) return;
+
+        // Apply points
+        let nextA = teamA, nextB = teamB;
+        if (points > 0) {
+          if (turn === "A") nextA = { ...teamA, score: teamA.score + points };
+          else nextB = { ...teamB, score: teamB.score + points };
+        }
+        const next = roundsPlayed + 1;
+
+        // Check completion: all selected categories used 5 times
+        const totalQuestionsTarget = selectedCategories.length * 5;
+        const totalUsed = selectedCategories.reduce((acc, c) => acc + (lightningUsage[c] ?? 0), 0);
+
+        if (totalUsed >= totalQuestionsTarget) {
+          const winner: TeamId | "tie" = nextA.score > nextB.score ? "A" : nextB.score > nextA.score ? "B" : "tie";
+          const entry: MatchHistoryEntry = {
+            id: crypto.randomUUID(),
+            date: Date.now(),
+            mode: "lightning",
+            teamAName: nextA.name,
+            teamBName: nextB.name,
+            scoreA: nextA.score,
+            scoreB: nextB.score,
+            winner,
+            rounds: next,
+          };
+          set({
+            teamA: nextA,
+            teamB: nextB,
+            phase: "finished",
+            roundsPlayed: next,
+            matchHistory: [entry, ...get().matchHistory].slice(0, 50),
+          });
+        } else {
+          set({
+            teamA: nextA,
+            teamB: nextB,
+            phase: "lightning_board",
+            roundsPlayed: next,
+            turn: turn === "A" ? "B" : "A",
+            currentCategory: undefined,
+            currentQuestion: undefined,
+            achievedCount: 0,
+            revealedAnswers: [],
+          });
+        }
       },
     }),
     {
