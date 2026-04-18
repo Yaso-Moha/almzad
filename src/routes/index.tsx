@@ -38,7 +38,7 @@ function GamePage() {
 
   return (
     <div className="min-h-screen px-4 py-6 md:px-8">
-      <header className="mx-auto mb-6 flex max-w-7xl items-center justify-between animate-fade-in">
+      <header className="relative z-50 mx-auto mb-6 flex max-w-7xl items-center justify-between animate-fade-in">
         <div className="flex items-center gap-3">
           <Crown className="h-8 w-8 text-gold" />
           <h1 className="text-3xl font-black text-gold-gradient md:text-4xl">المَزاد</h1>
