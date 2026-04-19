@@ -308,7 +308,7 @@ function SetupScreen() {
             ? `اختر بالضبط ${lightningTarget} فئات (${selected.length}/${lightningTarget})`
             : `اختر 3 فئات على الأقل (${selected.length} مختارة)`}
         </p>
-        <div className="scrollbar-hidden grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto overflow-x-hidden touch-pan-y sm:grid-cols-3">
+        <div className="scrollbar-hidden grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto overflow-x-hidden touch-pan-y p-1.5 sm:grid-cols-3">
           {allCats.map((c) => {
             const on = selected.includes(c);
             const total = totals[c] ?? 0;
