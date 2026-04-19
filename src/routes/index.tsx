@@ -786,7 +786,7 @@ function PlayingScreen() {
                   onChange={(e) => setAnswerSearch(e.target.value)}
                   className="bg-background"
                 />
-                <AnswersGrid answers={currentQuestion.answers} search={answerSearch} />
+                <AnswersGrid answers={currentQuestion.answers.slice(0, target)} search={answerSearch} />
               </div>
             )}
           </div>
