@@ -227,9 +227,13 @@ export const useGame = create<GameState>()(
       },
 
       placeBid: (team, value) => {
-        const { currentBid } = get();
+        const { currentBid, currentQuestion } = get();
         if (value <= currentBid) return;
-        set({ currentBid: value, currentBidder: team });
+        // Cap bid at the number of available answers for this question
+        const maxBid = currentQuestion ? currentQuestion.answers.length : value;
+        const capped = Math.min(value, maxBid);
+        if (capped <= currentBid) return;
+        set({ currentBid: capped, currentBidder: team });
       },
 
       togglePowerUp: (team, key) => {
