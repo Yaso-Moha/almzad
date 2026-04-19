@@ -1,0 +1,1 @@
+REVOKE UPDATE ON TABLE public.questions FROM sandbox_exec;
