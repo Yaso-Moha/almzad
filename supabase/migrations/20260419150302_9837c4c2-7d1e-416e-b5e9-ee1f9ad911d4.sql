@@ -1,0 +1,1 @@
+DELETE FROM questions WHERE prompt ~ 'بأكبر عدد$' OR prompt ~ 'أكبر عدد ممكن من' OR prompt ~ '\([0-9]+\)$' OR prompt ~ '^ما هي أمثلة على' OR prompt ~ '^اذكر أمثلة في فئة' OR prompt ~ '^اذكر مخرجين في فئة';

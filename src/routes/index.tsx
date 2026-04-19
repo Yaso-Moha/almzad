@@ -608,9 +608,6 @@ function BiddingScreen() {
         </div>
         <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">
           {currentQuestion.prompt}
-          {currentQuestion.is_limited && currentQuestion.min_count > 0 && (
-            <span className="text-gold-soft"> (عدد {currentQuestion.min_count})</span>
-          )}
         </h2>
         <p className="mb-6 text-sm text-muted-foreground">ابدأ المزايدة من 0 — أعلى مزاد يأخذ الدور.</p>
 
@@ -750,9 +747,6 @@ function PlayingScreen() {
         </div>
         <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">
           {currentQuestion.prompt}
-          {currentQuestion.is_limited && currentQuestion.min_count > 0 && (
-            <span className="text-gold-soft"> (عدد {currentQuestion.min_count})</span>
-          )}
         </h2>
         <div className="mb-4 text-sm text-muted-foreground">
           المطلوب: <span className="font-black text-gold">{target}</span> إجابات
