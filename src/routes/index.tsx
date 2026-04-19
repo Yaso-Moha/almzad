@@ -576,8 +576,7 @@ function BiddingScreen() {
     setSwapping(true);
     try {
       const exclude = [...skippedIds, currentQuestion.id];
-      const maxBid = (currentDifficulty / 100) * 3;
-      const q = await fetchQuestion(currentCategory, currentDifficulty, user?.id ?? null, exclude, { minAnswers: maxBid });
+      const q = await fetchQuestion(currentCategory, currentDifficulty, user?.id ?? null, exclude);
       if (q) {
         setSkippedIds(exclude);
         replaceCurrentQuestion(q);
