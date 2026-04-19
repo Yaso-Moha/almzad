@@ -138,7 +138,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      bulk_update_question_answers: { Args: { payload: Json }; Returns: number }
+      [_ in never]: never
     }
     Enums: {
       [_ in never]: never
