@@ -610,7 +610,10 @@ function BiddingScreen() {
         <h2 className="mb-2 text-2xl font-black text-gold md:text-3xl">
           {currentQuestion.prompt}
         </h2>
-        <p className="mb-6 text-sm text-muted-foreground">ابدأ المزايدة من 0 — أعلى مزاد يأخذ الدور.</p>
+        <p className="mb-6 text-sm text-muted-foreground">
+          ابدأ المزايدة من 0 — أعلى مزاد يأخذ الدور.
+          <span className="mr-2 text-gold">الحد الأقصى: {currentQuestion.answers.length}</span>
+        </p>
 
         <div className="mb-6 flex items-center justify-center gap-4">
           <div className="text-center">
