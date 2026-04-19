@@ -71,6 +71,39 @@ export type Database = {
         }
         Relationships: []
       }
+      questions_backup_1: {
+        Row: {
+          answers: Json | null
+          category: string | null
+          created_at: string | null
+          difficulty: number | null
+          id: string | null
+          is_limited: boolean | null
+          min_count: number | null
+          prompt: string | null
+        }
+        Insert: {
+          answers?: Json | null
+          category?: string | null
+          created_at?: string | null
+          difficulty?: number | null
+          id?: string | null
+          is_limited?: boolean | null
+          min_count?: number | null
+          prompt?: string | null
+        }
+        Update: {
+          answers?: Json | null
+          category?: string | null
+          created_at?: string | null
+          difficulty?: number | null
+          id?: string | null
+          is_limited?: boolean | null
+          min_count?: number | null
+          prompt?: string | null
+        }
+        Relationships: []
+      }
       seen_questions: {
         Row: {
           id: string
