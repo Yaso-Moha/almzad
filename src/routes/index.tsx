@@ -391,7 +391,9 @@ function BoardScreen() {
     if (isTaken(c, d, slot) || loading) return;
     setLoading(true);
     try {
-      const q = await fetchQuestion(c, d, user?.id ?? null);
+      // Max possible bid for this difficulty = (d/100) * 3 (e.g. 200→6, 400→12, 600→18)
+      const maxBid = (d / 100) * 3;
+      const q = await fetchQuestion(c, d, user?.id ?? null, [], { minAnswers: maxBid });
       if (q) pickCell(c, d, slot, q);
       else alert("انتهت الأسئلة الجديدة في هذه الفئة لهذه الصعوبة. اختر فئة أخرى أو أعد تعيين الأسئلة المشاهدة من قائمة المستخدم.");
     } finally {
