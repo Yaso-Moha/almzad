@@ -6,45 +6,74 @@ import type { Difficulty, Question } from "./game-store";
 type QRow = { id: string; category: string; difficulty: number; prompt: string; answers: unknown; min_count: number; is_limited: boolean };
 let _allQuestionsCache: { rows: QRow[]; at: number } | null = null;
 let _seenCache: { userId: string; ids: Set<string>; at: number } | null = null;
+// In-flight promise dedup so concurrent callers share a single network request
+let _allQuestionsInflight: Promise<QRow[]> | null = null;
+const _seenInflight = new Map<string, Promise<Set<string>>>();
 
-const CACHE_TTL = 10_000; // 10s — short so newly added questions show up quickly
+// Long TTL — questions and the seen set rarely change mid-session.
+// Mutations (insert into seen_questions, resetSeenQuestions) update the cache directly.
+const QUESTIONS_TTL = 5 * 60_000; // 5 min
+const SEEN_TTL = 5 * 60_000;       // 5 min
 
 const PAGE_SIZE = 1000;
 
 async function getAllQuestions(): Promise<QRow[]> {
   const now = Date.now();
-  if (_allQuestionsCache && now - _allQuestionsCache.at < CACHE_TTL) return _allQuestionsCache.rows;
-  // Supabase caps each query at 1000 rows by default — paginate to fetch the full set.
-  const rows: QRow[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("questions")
-      .select("id,category,difficulty,prompt,answers,min_count,is_limited")
-      .range(from, from + PAGE_SIZE - 1);
-    if (error || !data || data.length === 0) break;
-    rows.push(...(data as unknown as QRow[]));
-    if (data.length < PAGE_SIZE) break;
+  if (_allQuestionsCache && now - _allQuestionsCache.at < QUESTIONS_TTL) return _allQuestionsCache.rows;
+  if (_allQuestionsInflight) return _allQuestionsInflight;
+  _allQuestionsInflight = (async () => {
+    const rows: QRow[] = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("questions")
+        .select("id,category,difficulty,prompt,answers,min_count,is_limited")
+        .range(from, from + PAGE_SIZE - 1);
+      if (error || !data || data.length === 0) break;
+      rows.push(...(data as unknown as QRow[]));
+      if (data.length < PAGE_SIZE) break;
+    }
+    _allQuestionsCache = { rows, at: Date.now() };
+    return rows;
+  })();
+  try {
+    return await _allQuestionsInflight;
+  } finally {
+    _allQuestionsInflight = null;
   }
-  _allQuestionsCache = { rows, at: now };
-  return rows;
 }
 
 async function getSeenIds(userId: string): Promise<Set<string>> {
   const now = Date.now();
-  if (_seenCache && _seenCache.userId === userId && now - _seenCache.at < CACHE_TTL) return _seenCache.ids;
-  const ids = new Set<string>();
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("seen_questions")
-      .select("question_id")
-      .eq("user_id", userId)
-      .range(from, from + PAGE_SIZE - 1);
-    if (error || !data || data.length === 0) break;
-    for (const s of data) ids.add(s.question_id as string);
-    if (data.length < PAGE_SIZE) break;
+  if (_seenCache && _seenCache.userId === userId && now - _seenCache.at < SEEN_TTL) return _seenCache.ids;
+  const existing = _seenInflight.get(userId);
+  if (existing) return existing;
+  const p = (async () => {
+    const ids = new Set<string>();
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("seen_questions")
+        .select("question_id")
+        .eq("user_id", userId)
+        .range(from, from + PAGE_SIZE - 1);
+      if (error || !data || data.length === 0) break;
+      for (const s of data) ids.add(s.question_id as string);
+      if (data.length < PAGE_SIZE) break;
+    }
+    _seenCache = { userId, ids, at: Date.now() };
+    return ids;
+  })();
+  _seenInflight.set(userId, p);
+  try {
+    return await p;
+  } finally {
+    _seenInflight.delete(userId);
   }
-  _seenCache = { userId, ids, at: now };
-  return ids;
+}
+
+// Warm both caches in parallel — call once on app load to make later picks instant.
+export function prefetchQuestionData(userId: string | null): void {
+  void getAllQuestions();
+  if (userId) void getSeenIds(userId);
 }
 
 export async function fetchQuestion(
@@ -54,7 +83,11 @@ export async function fetchQuestion(
   excludeIds: string[] = [],
   options: { minAnswers?: number } = {},
 ): Promise<Question | null> {
-  const all = await getAllQuestions();
+  // Fetch questions and seen-ids in parallel (was sequential before).
+  const [all, seenIds] = await Promise.all([
+    getAllQuestions(),
+    userId ? getSeenIds(userId) : Promise.resolve(new Set<string>()),
+  ]);
   const minA = options.minAnswers ?? 0;
   const pool = all.filter((q) => {
     if (q.category !== category) return false;
@@ -67,7 +100,6 @@ export async function fetchQuestion(
   });
   if (pool.length === 0) return null;
 
-  const seenIds = userId ? await getSeenIds(userId) : new Set<string>();
   const exclude = new Set(excludeIds);
   const unseen = pool.filter((q) => !seenIds.has(q.id) && !exclude.has(q.id));
   if (unseen.length === 0) return null;
