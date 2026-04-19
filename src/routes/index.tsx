@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useGame, type Difficulty, type TeamId, type Question, type GameMode } from "@/lib/game-store";
-import { fetchQuestion, listCategories, resetSeenQuestions, categoryTotals, userSeenByCategory } from "@/lib/questions";
+import { fetchQuestion, listCategories, resetSeenQuestions, categoryTotals, userSeenByCategory, prefetchQuestionData } from "@/lib/questions";
 import { useAuth, signOut } from "@/lib/auth";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
@@ -38,6 +38,7 @@ function GamePage() {
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
+    if (user) prefetchQuestionData(user.id);
   }, [user, loading, navigate]);
 
   if (loading || !user) {
