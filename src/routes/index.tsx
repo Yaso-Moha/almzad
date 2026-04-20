@@ -262,6 +262,11 @@ function SetupScreen() {
 
   const start = () => {
     if (selected.length < minRequired) return;
+    // Log a game session (fire-and-forget; works for guests too via permissive RLS)
+    void supabase
+      .from("game_sessions")
+      .insert({ user_id: user?.id ?? null, category: selected[0] ?? null, difficulty: null })
+      .then(() => undefined, () => undefined);
     setupGame({ mode, teamAName: teamA, teamBName: teamB, categories: selected, refereeMode: referee, powerUpsEnabled });
   };
 
