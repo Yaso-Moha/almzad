@@ -48,6 +48,8 @@ import {
   AlertTriangle,
   ListChecks,
   Edit3,
+  Users as UsersIcon,
+  Gamepad2,
 } from "lucide-react";
 import { toast } from "sonner";
 
