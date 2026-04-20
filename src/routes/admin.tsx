@@ -1083,3 +1083,190 @@ function QuestionEditor({
     </Dialog>
   );
 }
+
+// =============== LIGHTNING VIEW ===============
+const LIGHTNING_MIN_ANSWERS = 30;
+const LIGHTNING_TARGET_PER_CAT = 15;
+
+function LightningView({
+  rows,
+  search,
+  onSearch,
+  onEdit,
+  onDelete,
+  onAdd,
+}: {
+  rows: QRow[];
+  search: string;
+  onSearch: (v: string) => void;
+  onEdit: (q: QRow) => void;
+  onDelete: (q: QRow) => void;
+  onAdd: () => void;
+}) {
+  const [openCat, setOpenCat] = useState<string | null>(null);
+
+  const eligible = useMemo(
+    () => rows.filter((r) => r.answers.length >= LIGHTNING_MIN_ANSWERS),
+    [rows],
+  );
+
+  const byCategory = useMemo(() => {
+    const map = new Map<string, QRow[]>();
+    for (const r of eligible) {
+      const arr = map.get(r.category) ?? [];
+      arr.push(r);
+      map.set(r.category, arr);
+    }
+    return Array.from(map.entries())
+      .map(([name, qs]) => ({ name, qs }))
+      .sort((a, b) => b.qs.length - a.qs.length);
+  }, [eligible]);
+
+  const totalEligible = eligible.length;
+  const readyCats = byCategory.filter((c) => c.qs.length >= LIGHTNING_TARGET_PER_CAT).length;
+
+  const filteredQs = useMemo(() => {
+    if (!openCat) return [];
+    const list = eligible.filter((r) => r.category === openCat);
+    const needle = search.trim().toLowerCase();
+    if (!needle) return list.sort((a, b) => b.answers.length - a.answers.length);
+    return list
+      .filter((r) => r.prompt.toLowerCase().includes(needle))
+      .sort((a, b) => b.answers.length - a.answers.length);
+  }, [openCat, eligible, search]);
+
+  if (openCat) {
+    return (
+      <Card className="bg-card p-4 shadow-gold animate-fade-in">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <Button onClick={() => { setOpenCat(null); onSearch(""); }} variant="ghost" size="sm" className="gap-2">
+            <ChevronLeft className="h-4 w-4" /> رجوع لكل الفئات
+          </Button>
+          <div className="flex items-center gap-2">
+            <CategoryIcon name={openCat} size={20} />
+            <h2 className="text-lg font-bold text-gold">{openCat}</h2>
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
+              {filteredQs.length} سؤال
+            </span>
+          </div>
+          <Button onClick={onAdd} size="sm" className="gap-2 bg-gold-gradient text-primary-foreground font-bold hover-scale">
+            <Plus className="h-4 w-4" /> إضافة سؤال
+          </Button>
+        </div>
+
+        <div className="relative mb-3">
+          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="ابحث في أسئلة هذه الفئة..."
+            className="bg-background pr-9 text-right"
+            dir="rtl"
+          />
+        </div>
+
+        <div className="space-y-2">
+          {filteredQs.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border p-6 text-center text-muted-foreground">
+              لا توجد أسئلة مطابقة.
+            </div>
+          ) : (
+            filteredQs.map((q) => (
+              <div
+                key={q.id}
+                className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-background/40 p-3 transition-all hover:border-gold/50"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-gold-gradient px-2 py-0.5 text-[11px] font-bold text-primary-foreground">
+                      {q.answers.length} إجابة
+                    </span>
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
+                      صعوبة {q.difficulty}
+                    </span>
+                  </div>
+                  <p className="text-sm font-medium text-foreground">{q.prompt}</p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button onClick={() => onEdit(q)} variant="outline" size="sm" className="gap-1 hover-scale">
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    onClick={() => onDelete(q)}
+                    variant="outline"
+                    size="sm"
+                    className="gap-1 border-destructive/40 text-destructive hover:bg-destructive/10 hover-scale"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4 animate-fade-in">
+      <Card className="border-gold/30 bg-card p-4 shadow-gold">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Bolt className="h-6 w-6 text-gold" />
+            <div className="text-right">
+              <h2 className="text-lg font-black text-gold">أسئلة التحدي السريع</h2>
+              <p className="text-xs text-muted-foreground">
+                الأسئلة المؤهلة (30+ إجابة) — {totalEligible} سؤال · {readyCats}/{byCategory.length} فئة جاهزة (15+ سؤال)
+              </p>
+            </div>
+          </div>
+          <Button onClick={onAdd} size="sm" className="gap-2 bg-gold-gradient text-primary-foreground font-bold hover-scale">
+            <Plus className="h-4 w-4" /> إضافة سؤال
+          </Button>
+        </div>
+      </Card>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {byCategory.map((c) => {
+          const ready = c.qs.length >= LIGHTNING_TARGET_PER_CAT;
+          return (
+            <button
+              key={c.name}
+              onClick={() => setOpenCat(c.name)}
+              className={`flex items-center justify-between gap-3 rounded-xl border-2 p-4 text-right transition-all hover-scale ${
+                ready
+                  ? "border-gold/60 bg-background/40 hover:shadow-gold"
+                  : "border-destructive/30 bg-background/30 hover:border-destructive/60"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <CategoryIcon name={c.name} size={24} />
+                <div className="min-w-0">
+                  <div className="truncate font-bold text-foreground">{c.name}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {ready ? "✓ جاهزة للتحدي" : `ينقص ${LIGHTNING_TARGET_PER_CAT - c.qs.length}`}
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`shrink-0 rounded-full px-3 py-1 text-sm font-black ${
+                  ready
+                    ? "bg-gold-gradient text-primary-foreground"
+                    : "bg-destructive/20 text-destructive"
+                }`}
+              >
+                {c.qs.length}
+              </span>
+            </button>
+          );
+        })}
+        {byCategory.length === 0 && (
+          <div className="col-span-full rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+            لا توجد أسئلة بـ 30 إجابة أو أكثر بعد.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
