@@ -10,9 +10,10 @@ import { useAuth, signOut } from "@/lib/auth";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
-  Eye, Play, Flag, Plus, Pencil, Shuffle, Pause, Repeat, Bolt, Gavel, Trash2,
+  Eye, Play, Flag, Plus, Pencil, Shuffle, Pause, Repeat, Bolt, Gavel, Trash2, Shield,
 } from "lucide-react";
 import { CategoryIcon } from "@/lib/category-icons";
+import { useIsAdmin } from "@/lib/use-role";
 import {
   AlertDialog,
   AlertDialogAction,
