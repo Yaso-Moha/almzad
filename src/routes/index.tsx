@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useGame, type Difficulty, type TeamId, type Question, type GameMode } from "@/lib/game-store";
 import { fetchQuestion, listCategories, resetSeenQuestions, categoryTotals, userSeenByCategory, prefetchQuestionData } from "@/lib/questions";
 import { useAuth, signOut } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
