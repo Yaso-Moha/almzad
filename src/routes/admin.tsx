@@ -349,6 +349,14 @@ function AdminDashboard() {
         </Link>
       </header>
 
+      {/* Stats cards */}
+      <section className="mx-auto mb-6 grid max-w-7xl gap-3 sm:grid-cols-2 lg:grid-cols-4 animate-fade-in">
+        <StatCard label="المستخدمون المسجلون" value={userCount} icon={<UsersIcon className="h-5 w-5" />} />
+        <StatCard label="الألعاب المُلعَبة" value={gameCount} icon={<Gamepad2 className="h-5 w-5" />} />
+        <StatCard label="إجمالي الأسئلة" value={totalQuestions} icon={<ListChecks className="h-5 w-5" />} />
+        <StatCard label="أسئلة ناقصة" value={totalLow} icon={<AlertTriangle className="h-5 w-5" />} tone="warn" />
+      </section>
+
       <main className="mx-auto max-w-7xl">
         {loading ? (
           <div className="flex items-center justify-center py-20">
