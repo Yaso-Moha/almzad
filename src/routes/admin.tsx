@@ -389,11 +389,40 @@ function AdminDashboard() {
         <StatCard label="أسئلة ناقصة" value={totalLow} icon={<AlertTriangle className="h-5 w-5" />} tone="warn" />
       </section>
 
+      {/* Main view tabs */}
+      <nav className="mx-auto mb-4 flex max-w-7xl flex-wrap gap-2 animate-fade-in">
+        <Button
+          onClick={() => { setView("categories"); setActiveCategory(null); setBulkSelected(new Set()); }}
+          variant={view === "categories" ? "default" : "outline"}
+          size="sm"
+          className={`gap-2 ${view === "categories" ? "bg-gold-gradient text-primary-foreground font-bold" : ""}`}
+        >
+          <FolderOpen className="h-4 w-4" /> الفئات والأسئلة
+        </Button>
+        <Button
+          onClick={() => { setView("lightning"); setActiveCategory(null); setBulkSelected(new Set()); setSearch(""); }}
+          variant={view === "lightning" ? "default" : "outline"}
+          size="sm"
+          className={`gap-2 ${view === "lightning" ? "bg-gold-gradient text-primary-foreground font-bold" : ""}`}
+        >
+          <Bolt className="h-4 w-4" /> التحدي السريع
+        </Button>
+      </nav>
+
       <main className="mx-auto max-w-7xl">
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <div className="animate-pulse text-gold">جارٍ تحميل البيانات...</div>
           </div>
+        ) : view === "lightning" ? (
+          <LightningView
+            rows={rows}
+            search={search}
+            onSearch={setSearch}
+            onEdit={setEditing}
+            onDelete={setDeleting}
+            onAdd={() => setCreating(true)}
+          />
         ) : view === "categories" ? (
           <CategoriesView
             categories={categories}
