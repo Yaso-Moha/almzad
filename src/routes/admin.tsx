@@ -150,6 +150,15 @@ function AdminDashboard() {
 
   useEffect(() => {
     void loadAll();
+    // Load stats: registered users + games played (admin-only via RLS)
+    void (async () => {
+      const [usersRes, gamesRes] = await Promise.all([
+        supabase.from("profiles").select("*", { count: "exact", head: true }),
+        supabase.from("game_sessions").select("*", { count: "exact", head: true }),
+      ]);
+      setUserCount(usersRes.count ?? 0);
+      setGameCount(gamesRes.count ?? 0);
+    })();
   }, []);
 
   const categories = useMemo(() => {
