@@ -139,7 +139,7 @@ function StatCard({
 function AdminDashboard() {
   const [rows, setRows] = useState<QRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<"categories" | "questions">("categories");
+  const [view, setView] = useState<"categories" | "questions" | "lightning">("categories");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<QRow | null>(null);
