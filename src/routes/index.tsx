@@ -216,7 +216,19 @@ function UserMenu() {
   );
 }
 
-// =============== SETUP ===============
+function AdminLink() {
+  const { isAdmin, loading } = useIsAdmin();
+  if (loading || !isAdmin) return null;
+  return (
+    <Link to="/admin">
+      <Button variant="ghost" size="sm" className="gap-2 hover-scale text-gold">
+        <Shield className="h-4 w-4" /> الإدارة
+      </Button>
+    </Link>
+  );
+}
+
+
 function SetupScreen() {
   const setupGame = useGame((s) => s.setupGame);
   const { user } = useAuth();
