@@ -249,9 +249,8 @@ function SetupScreen() {
     if (user) userSeenByCategory(user.id).then(setSeenByCat);
   }, [user]);
 
-  const lightningTarget = 8;
-  const minRequired = mode === "lightning" ? lightningTarget : 3;
-  const maxAllowed = mode === "lightning" ? lightningTarget : Infinity;
+  const minRequired = 4;
+  const maxAllowed = 6;
 
   const toggleCat = (c: string) => {
     setSelected((prev) => {
