@@ -48,6 +48,8 @@ import {
   AlertTriangle,
   ListChecks,
   Edit3,
+  Users as UsersIcon,
+  Gamepad2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -104,6 +106,34 @@ function AdminPage() {
   return <AdminDashboard />;
 }
 
+function StatCard({
+  label,
+  value,
+  icon,
+  tone = "default",
+}: {
+  label: string;
+  value: number | null;
+  icon: React.ReactNode;
+  tone?: "default" | "warn";
+}) {
+  const toneClass =
+    tone === "warn"
+      ? "border-destructive/30 text-destructive"
+      : "border-gold/30 text-gold";
+  return (
+    <Card className={`flex items-center justify-between gap-4 p-4 shadow-gold ${toneClass}`}>
+      <div className="text-right">
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="text-2xl font-black">
+          {value === null ? <span className="opacity-50">—</span> : value.toLocaleString("ar-EG")}
+        </div>
+      </div>
+      <div className="rounded-full bg-secondary p-2">{icon}</div>
+    </Card>
+  );
+}
+
 function AdminDashboard() {
   const [rows, setRows] = useState<QRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,6 +148,8 @@ function AdminDashboard() {
   const [renamingCat, setRenamingCat] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deletingCat, setDeletingCat] = useState<string | null>(null);
+  const [userCount, setUserCount] = useState<number | null>(null);
+  const [gameCount, setGameCount] = useState<number | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
@@ -148,6 +180,15 @@ function AdminDashboard() {
 
   useEffect(() => {
     void loadAll();
+    // Load stats: registered users + games played (admin-only via RLS)
+    void (async () => {
+      const [usersRes, gamesRes] = await Promise.all([
+        supabase.from("profiles").select("*", { count: "exact", head: true }),
+        supabase.from("game_sessions").select("*", { count: "exact", head: true }),
+      ]);
+      setUserCount(usersRes.count ?? 0);
+      setGameCount(gamesRes.count ?? 0);
+    })();
   }, []);
 
   const categories = useMemo(() => {
@@ -337,6 +378,14 @@ function AdminDashboard() {
           </Button>
         </Link>
       </header>
+
+      {/* Stats cards */}
+      <section className="mx-auto mb-6 grid max-w-7xl gap-3 sm:grid-cols-2 lg:grid-cols-4 animate-fade-in">
+        <StatCard label="المستخدمون المسجلون" value={userCount} icon={<UsersIcon className="h-5 w-5" />} />
+        <StatCard label="الألعاب المُلعَبة" value={gameCount} icon={<Gamepad2 className="h-5 w-5" />} />
+        <StatCard label="إجمالي الأسئلة" value={totalQuestions} icon={<ListChecks className="h-5 w-5" />} />
+        <StatCard label="أسئلة ناقصة" value={totalLow} icon={<AlertTriangle className="h-5 w-5" />} tone="warn" />
+      </section>
 
       <main className="mx-auto max-w-7xl">
         {loading ? (

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useGame, type Difficulty, type TeamId, type Question, type GameMode } from "@/lib/game-store";
 import { fetchQuestion, listCategories, resetSeenQuestions, categoryTotals, userSeenByCategory, prefetchQuestionData } from "@/lib/questions";
 import { useAuth, signOut } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
@@ -262,6 +263,11 @@ function SetupScreen() {
 
   const start = () => {
     if (selected.length < minRequired) return;
+    // Log a game session (fire-and-forget; works for guests too via permissive RLS)
+    void supabase
+      .from("game_sessions")
+      .insert({ user_id: user?.id ?? null, category: selected[0] ?? null, difficulty: null })
+      .then(() => undefined, () => undefined);
     setupGame({ mode, teamAName: teamA, teamBName: teamB, categories: selected, refereeMode: referee, powerUpsEnabled });
   };
 
