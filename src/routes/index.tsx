@@ -372,7 +372,7 @@ function SetupScreen() {
 
         <Button
           onClick={start}
-          disabled={selected.length < minRequired || (mode === "lightning" && selected.length !== lightningTarget)}
+          disabled={selected.length < minRequired || selected.length > maxAllowed}
           className="mt-6 w-full bg-gold-gradient text-lg font-black text-primary-foreground transition-all hover:opacity-90 hover-scale shadow-gold disabled:opacity-50 disabled:hover:scale-100"
         >
           ابدأ اللعبة
