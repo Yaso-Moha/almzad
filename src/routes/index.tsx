@@ -67,6 +67,7 @@ function GamePage() {
               <X className="h-4 w-4" /> إنهاء المباراة
             </Button>
           )}
+          <AdminLink />
           <Link to="/history">
             <Button variant="ghost" size="sm" className="gap-2 hover-scale">
               <HistoryIcon className="h-4 w-4" /> السجل
