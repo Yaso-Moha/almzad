@@ -118,6 +118,8 @@ function AdminDashboard() {
   const [renamingCat, setRenamingCat] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deletingCat, setDeletingCat] = useState<string | null>(null);
+  const [userCount, setUserCount] = useState<number | null>(null);
+  const [gameCount, setGameCount] = useState<number | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
