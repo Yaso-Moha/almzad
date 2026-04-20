@@ -303,7 +303,7 @@ function SetupScreen() {
             <div className="mb-1 flex items-center gap-2 font-black">
               <Bolt className="h-5 w-5" /> التحدي السريع
             </div>
-            <div className="text-xs opacity-90">8 فئات، 5 أسئلة لكل فئة، 30 ثانية، أنتم تحددون: 200/400/600.</div>
+            <div className="text-xs opacity-90">من 4 إلى 6 فئات، 5 أسئلة لكل فئة، 30 ثانية، أنتم تحددون: 200/400/600.</div>
           </button>
         </div>
 
