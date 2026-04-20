@@ -272,6 +272,7 @@ function SetupScreen() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2 animate-fade-in">
+      <div className="flex flex-col gap-6">
       <Card className="bg-card p-6 shadow-gold">
         <h2 className="mb-1 flex items-center gap-2 text-2xl font-bold text-gold">
           <Sparkles className="h-6 w-6" /> إعداد اللعبة
