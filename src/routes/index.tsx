@@ -323,9 +323,7 @@ function SetupScreen() {
       <Card className="bg-card p-6 shadow-gold">
         <h2 className="mb-3 text-2xl font-bold text-gold">اختر الفئات</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          {mode === "lightning"
-            ? `اختر بالضبط ${lightningTarget} فئات (${selected.length}/${lightningTarget})`
-            : `اختر 3 فئات على الأقل (${selected.length} مختارة)`}
+          اختر من {minRequired} إلى {maxAllowed} فئات ({selected.length} مختارة)
         </p>
         <div className="scrollbar-hidden grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto overflow-x-hidden touch-pan-y p-1.5 sm:grid-cols-3">
           {allCats.map((c) => {
