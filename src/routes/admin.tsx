@@ -50,6 +50,8 @@ import {
   Edit3,
   Users as UsersIcon,
   Gamepad2,
+  Bolt,
+  FolderOpen,
 } from "lucide-react";
 import { toast } from "sonner";
 
