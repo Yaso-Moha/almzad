@@ -322,6 +322,36 @@ function SetupScreen() {
       </Card>
 
       <Card className="bg-card p-6 shadow-gold">
+        <h3 className="mb-3 flex items-center gap-2 text-xl font-bold text-gold">
+          <Sparkles className="h-5 w-5" /> كيف تلعب؟
+        </h3>
+
+        <div className={`mb-3 rounded-xl border-2 p-4 transition-all ${mode === "classic" ? "border-gold bg-gold/5 shadow-gold" : "border-border bg-secondary/40 opacity-70"}`}>
+          <div className="mb-2 flex items-center gap-2 font-black text-foreground">
+            <Gavel className="h-5 w-5 text-gold" /> المزاد الكبير
+          </div>
+          <ol className="list-inside list-decimal space-y-1.5 text-sm leading-relaxed text-muted-foreground">
+            <li>اختاروا من 4 إلى 6 فئات. تظهر لوحة فيها كل فئة × ثلاث صعوبات (200 / 400 / 600).</li>
+            <li>الفريق صاحب الدور يختار خانة. تُكشف صعوبة السؤال فقط، ثم تبدأ <span className="font-bold text-gold">المزايدة</span>: كل فريق يقول كم إجابة يستطيع ذكرها.</li>
+            <li>الفريق صاحب أعلى مزايدة يأخذ السؤال. إذا حقق العدد الذي وعد به → يربح نقاط الخانة كاملة. إذا فشل → الخصم يأخذ النقاط (نصفها إذا اقترب من الهدف، كاملة إذا كان بعيداً).</li>
+            <li>تستمر اللعبة حتى تُلعب جميع الخانات. الفريق الأعلى نقاطاً يفوز.</li>
+          </ol>
+        </div>
+
+        <div className={`rounded-xl border-2 p-4 transition-all ${mode === "lightning" ? "border-gold bg-gold/5 shadow-gold" : "border-border bg-secondary/40 opacity-70"}`}>
+          <div className="mb-2 flex items-center gap-2 font-black text-foreground">
+            <Bolt className="h-5 w-5 text-gold" /> التحدي السريع
+          </div>
+          <ol className="list-inside list-decimal space-y-1.5 text-sm leading-relaxed text-muted-foreground">
+            <li>اختاروا من 4 إلى 6 فئات. لكل فئة 5 أسئلة سريعة (أسئلة دسمة بأكثر من 30 إجابة صحيحة).</li>
+            <li>الفريق صاحب الدور يختار فئة. عندكم <span className="font-bold text-gold">30 ثانية</span> لذكر أكبر عدد ممكن من الإجابات.</li>
+            <li>بعد الوقت، تختارون النقاط حسب أدائكم: <span className="font-bold">200</span> (جيد) / <span className="font-bold">400</span> (ممتاز) / <span className="font-bold">600</span> (مذهل) — أو صفر إذا فشلتم.</li>
+            <li>يتبادل الفريقان الأدوار. عند انتهاء جميع الأسئلة، الأعلى نقاطاً يفوز.</li>
+          </ol>
+        </div>
+      </Card>
+      </div>
+      <Card className="bg-card p-6 shadow-gold">
         <h2 className="mb-3 text-2xl font-bold text-gold">اختر الفئات</h2>
         <p className="mb-4 text-sm text-muted-foreground">
           اختر من {minRequired} إلى {maxAllowed} فئات ({selected.length} مختارة)
