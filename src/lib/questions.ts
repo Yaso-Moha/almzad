@@ -153,3 +153,8 @@ export async function resetSeenQuestions(userId: string): Promise<void> {
   await supabase.from("seen_questions").delete().eq("user_id", userId);
   _seenCache = null;
 }
+
+// Admin/data mutations should call this so subsequent reads see fresh data.
+export function invalidateQuestionsCache(): void {
+  _allQuestionsCache = null;
+}

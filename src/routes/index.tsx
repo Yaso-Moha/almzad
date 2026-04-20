@@ -10,9 +10,10 @@ import { useAuth, signOut } from "@/lib/auth";
 import {
   Trophy, Crown, Zap, Minus, Snowflake, Swords, Sparkles,
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
-  Eye, Play, Flag, Plus, Pencil, Shuffle, Pause, Repeat, Bolt, Gavel, Trash2,
+  Eye, Play, Flag, Plus, Pencil, Shuffle, Pause, Repeat, Bolt, Gavel, Trash2, Shield,
 } from "lucide-react";
 import { CategoryIcon } from "@/lib/category-icons";
+import { useIsAdmin } from "@/lib/use-role";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,6 +68,7 @@ function GamePage() {
               <X className="h-4 w-4" /> إنهاء المباراة
             </Button>
           )}
+          <AdminLink />
           <Link to="/history">
             <Button variant="ghost" size="sm" className="gap-2 hover-scale">
               <HistoryIcon className="h-4 w-4" /> السجل
@@ -214,7 +216,19 @@ function UserMenu() {
   );
 }
 
-// =============== SETUP ===============
+function AdminLink() {
+  const { isAdmin, loading } = useIsAdmin();
+  if (loading || !isAdmin) return null;
+  return (
+    <Link to="/admin">
+      <Button variant="ghost" size="sm" className="gap-2 hover-scale text-gold">
+        <Shield className="h-4 w-4" /> الإدارة
+      </Button>
+    </Link>
+  );
+}
+
+
 function SetupScreen() {
   const setupGame = useGame((s) => s.setupGame);
   const { user } = useAuth();
