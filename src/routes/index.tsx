@@ -13,7 +13,7 @@ import {
   History as HistoryIcon, ArrowRight, LogOut, X, RotateCcw, User as UserIcon,
   Eye, Play, Flag, Plus, Pencil, Shuffle, Pause, Repeat, Bolt, Gavel, Trash2, Shield,
 } from "lucide-react";
-import { CategoryIcon } from "@/lib/category-icons";
+import { CategoryIcon, getCategoryTheme } from "@/lib/category-icons";
 import { useIsAdmin } from "@/lib/use-role";
 import {
   AlertDialog,
@@ -51,14 +51,16 @@ function GamePage() {
 
   return (
     <div className="min-h-screen px-4 py-5 md:px-8">
-      <header className="relative z-50 mx-auto mb-6 flex max-w-7xl items-center justify-between rounded-2xl border border-gold/20 bg-card/75 px-4 py-3 backdrop-blur-md shadow-gold animate-fade-in">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-gradient text-primary-foreground shadow-gold">
-            <Crown className="h-6 w-6" />
+      <header className="party-card relative z-50 mx-auto mb-6 flex max-w-7xl items-center justify-between rounded-3xl px-5 py-3.5 animate-fade-in">
+        <div className="flex items-center gap-3.5">
+          <div className="btn-3d-gold flex h-12 w-12 items-center justify-center rounded-2xl">
+            <Crown className="h-7 w-7" strokeWidth={2.6} />
           </div>
           <div>
-            <h1 className="text-2xl font-black leading-none text-gold-gradient md:text-3xl">المَزاد</h1>
-            <p className="mt-0.5 hidden text-[11px] font-medium text-muted-foreground sm:block">ساحة التحدي العربية · الإصدار 2.0</p>
+            <h1 className="text-2xl font-black leading-none text-white drop-shadow-[0_3px_0_rgba(18,8,43,0.85)] md:text-3xl">
+              المَزاد <span className="text-gold">★</span>
+            </h1>
+            <p className="mt-1 hidden text-xs font-bold text-purple-200/80 sm:block">لعبة التحدي الجماعية · سهرات وجلسات</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -286,132 +288,189 @@ function SetupScreen() {
   };
 
   const [showRules, setShowRules] = useState(false);
+  const mascotsA = ["🦁", "🔥", "👑", "🐺"];
+  const mascotsB = ["🦅", "⚡", "🦈", "🐉"];
+  const [emojiA, setEmojiA] = useState("🦁");
+  const [emojiB, setEmojiB] = useState("🦅");
+
+  const startParty = () => {
+    if (selected.length < minRequired) return;
+    setupGame({
+      mode,
+      teamAName: `${emojiA} ${teamA.trim() || "الأسود"}`,
+      teamBName: `${emojiB} ${teamB.trim() || "النسور"}`,
+      categories: selected,
+      refereeMode: referee,
+      powerUpsEnabled,
+    });
+  };
 
   return (
-    <div className="space-y-6 animate-fade-in pb-10">
-      {/* HERO STUDIO STAGE BANNER */}
-      <section className="relative overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-br from-[#131b31] via-[#0c1222] to-[#080c17] p-6 md:p-8 shadow-gold-lg">
+    <div className="space-y-6 animate-fade-in pb-12">
+      {/* HERO ARCADE PARTY STAGE BANNER */}
+      <section className="party-card relative overflow-hidden rounded-[28px] p-6 md:p-8">
         <div
-          className="pointer-events-none absolute -top-24 left-1/2 h-56 w-[520px] -translate-x-1/2 rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(circle, #f3c86b 0%, transparent 70%)" }}
+          className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full opacity-35 blur-3xl"
+          style={{ background: "#ff476f" }}
         />
+        <div
+          className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full opacity-35 blur-3xl"
+          style={{ background: "#00c2ff" }}
+        />
+
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-gold/35 bg-gold/10 px-3.5 py-1 text-xs font-bold text-gold">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>ساحة التحدي التفاعلية · {Object.values(totals).reduce((a, b) => a + b, 0) || 48} سؤال جاهز</span>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-extrabold text-gold backdrop-blur-sm border border-white/20">
+              <span>🎉</span>
+              <span>ليلة التحدي · {Object.values(totals).reduce((a, b) => a + b, 0) || 48} سؤال جاهز بدون تسجيل</span>
             </div>
-            <h2 className="text-3xl font-black tracking-tight text-foreground md:text-4xl">
-              جاهز تدخل <span className="text-gold-gradient">المَزاد الكبير</span>؟
+            <h2 className="text-3xl font-black leading-tight text-white drop-shadow-[0_4px_0_rgba(18,8,43,0.7)] md:text-5xl">
+              من يكسب <span className="text-gold">المَزاد</span> الليلة؟
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
-              زايد بعدد الإجابات اللي يقدر فريقك يجيبها، استخدم القدرات الخاصة في اللحظة الحاسمة، واخطف النقاط من خصمك.
+            <p className="mt-2.5 text-sm font-semibold leading-relaxed text-purple-100/90 md:text-base">
+              فريقين، فئات رهيبة، مزايدة حماسية، وقدرات تقلب الطاولة في ثانية!
             </p>
           </div>
 
-          {/* Segmented Studio Mode Switcher */}
-          <div className="flex flex-col gap-2.5 sm:flex-row">
+          {/* Chunky 3D Mode Switcher */}
+          <div className="grid grid-cols-2 gap-3 sm:flex">
             <button
               type="button"
               onClick={() => setMode("classic")}
-              className={`group flex items-start gap-3 rounded-2xl border-2 px-5 py-4 text-right transition-all hover-scale ${
+              className={`rounded-2xl px-5 py-4 text-right font-black transition-all ${
                 mode === "classic"
-                  ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold"
-                  : "border-white/10 bg-white/[0.04] text-foreground hover:border-gold/40"
+                  ? "btn-3d-gold"
+                  : "border-2 border-white/15 bg-white/10 text-white hover:bg-white/15"
               }`}
             >
-              <Gavel className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
-                <div className="font-black text-base">المزاد الكبير</div>
-                <div className={`text-xs mt-0.5 ${mode === "classic" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>
-                  مزايدة + 200/400/600 + قدرات
-                </div>
+              <div className="flex items-center gap-2 text-base">
+                <Gavel className="h-5 w-5" /> المزاد الكبير
+              </div>
+              <div className={`mt-1 text-xs font-bold ${mode === "classic" ? "text-[#3a1a00]" : "text-purple-200"}`}>
+                مزايدة + قدرات خاصة
               </div>
             </button>
             <button
               type="button"
               onClick={() => setMode("lightning")}
-              className={`group flex items-start gap-3 rounded-2xl border-2 px-5 py-4 text-right transition-all hover-scale ${
+              className={`rounded-2xl px-5 py-4 text-right font-black transition-all ${
                 mode === "lightning"
-                  ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold"
-                  : "border-white/10 bg-white/[0.04] text-foreground hover:border-gold/40"
+                  ? "btn-3d-gold"
+                  : "border-2 border-white/15 bg-white/10 text-white hover:bg-white/15"
               }`}
             >
-              <Bolt className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
-                <div className="font-black text-base">التحدي السريع</div>
-                <div className={`text-xs mt-0.5 ${mode === "lightning" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>
-                  30 ثانية حماس بدون مزايدة
-                </div>
+              <div className="flex items-center gap-2 text-base">
+                <Bolt className="h-5 w-5" /> التحدي السريع
+              </div>
+              <div className={`mt-1 text-xs font-bold ${mode === "lightning" ? "text-[#3a1a00]" : "text-purple-200"}`}>
+                30 ثانية حماس فوري
               </div>
             </button>
           </div>
         </div>
       </section>
 
-      {/* TEAM VERSUS ARENA STRIP */}
-      <section className="rounded-3xl border border-white/10 bg-card/85 p-5 backdrop-blur-md">
+      {/* VIBRANT TEAM FACE-OFF ARENA */}
+      <section className="party-card rounded-[28px] p-5 md:p-6">
         <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
-          {/* Team A - Ruby Glow */}
-          <div className="rounded-2xl border border-red-500/35 bg-gradient-to-l from-red-500/15 to-transparent p-4">
-            <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-red-400">
-              <span>الفريق الأول</span>
-              <span className="rounded-full bg-red-500/20 px-2 py-0.5">TEAM A</span>
+          {/* Team A — Coral-Ruby Arcade Card */}
+          <div
+            className="rounded-2xl p-4"
+            style={{
+              background: "linear-gradient(135deg, #ff476f 0%, #d91e5b 100%)",
+              boxShadow: "0 6px 0 #93103b, inset 0 2px 0 rgba(255,255,255,0.3)",
+            }}
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-black text-white/95">الفريق الأول</span>
+              <div className="flex gap-1">
+                {mascotsA.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setEmojiA(m)}
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg text-base transition-transform ${
+                      emojiA === m ? "bg-white scale-110 shadow" : "bg-black/20 hover:bg-black/30"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
             </div>
             <Input
               value={teamA}
               onChange={(e) => setTeamA(e.target.value)}
-              className="border-red-500/30 bg-background/80 text-base font-black text-foreground focus-visible:ring-red-400"
+              className="border-2 border-white/30 bg-black/25 text-lg font-black text-white placeholder:text-white/60 focus-visible:ring-white"
             />
           </div>
 
-          {/* Center VS Emblem */}
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-gold bg-gold-gradient text-sm font-black text-primary-foreground shadow-gold">
+          {/* Chunky 3D Gold VS Badge */}
+          <div className="btn-3d-gold mx-auto flex h-14 w-14 items-center justify-center rounded-full text-lg font-black">
             VS
           </div>
 
-          {/* Team B - Royal Sapphire Glow */}
-          <div className="rounded-2xl border border-sky-500/35 bg-gradient-to-r from-sky-500/15 to-transparent p-4">
-            <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-sky-400">
-              <span>الفريق الثاني</span>
-              <span className="rounded-full bg-sky-500/20 px-2 py-0.5">TEAM B</span>
+          {/* Team B — Electric Cyan Arcade Card */}
+          <div
+            className="rounded-2xl p-4"
+            style={{
+              background: "linear-gradient(135deg, #00c2ff 0%, #0077e6 100%)",
+              boxShadow: "0 6px 0 #004c99, inset 0 2px 0 rgba(255,255,255,0.3)",
+            }}
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-black text-white/95">الفريق الثاني</span>
+              <div className="flex gap-1">
+                {mascotsB.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setEmojiB(m)}
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg text-base transition-transform ${
+                      emojiB === m ? "bg-white scale-110 shadow" : "bg-black/20 hover:bg-black/30"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
             </div>
             <Input
               value={teamB}
               onChange={(e) => setTeamB(e.target.value)}
-              className="border-sky-500/30 bg-background/80 text-base font-black text-foreground focus-visible:ring-sky-400"
+              className="border-2 border-white/30 bg-black/25 text-lg font-black text-white placeholder:text-white/60 focus-visible:ring-white"
             />
           </div>
         </div>
 
-        {/* Power-Ups, Referee & Rules Bar */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Fun Pill Toggles */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-white/15 pt-4">
+          <div className="flex flex-wrap items-center gap-2.5">
             {mode === "classic" && (
               <>
                 <button
                   type="button"
                   onClick={() => setPowerUpsEnabled((v) => !v)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-all ${
+                  className={`inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-xs font-black transition-all ${
                     powerUpsEnabled
-                      ? "border-gold/70 bg-gold/15 text-gold shadow-sm"
-                      : "border-white/10 bg-white/[0.04] text-muted-foreground"
+                      ? "border-[#2ee59d] bg-[#10b981]/25 text-[#6ee7b7]"
+                      : "border-white/15 bg-white/5 text-purple-200"
                   }`}
                 >
-                  <Zap className="h-3.5 w-3.5" />
-                  <span>القدرات الخاصة: {powerUpsEnabled ? "مفعّلة ✓" : "متوقفة"}</span>
+                  <Zap className="h-4 w-4" />
+                  <span>القدرات الخاصة: {powerUpsEnabled ? "شغّالة ✓" : "مطفأة"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setReferee((v) => !v)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-all ${
+                  className={`inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-xs font-black transition-all ${
                     referee
-                      ? "border-gold/70 bg-gold/15 text-gold shadow-sm"
-                      : "border-white/10 bg-white/[0.04] text-muted-foreground"
+                      ? "border-[#ffd43b] bg-[#ffd43b]/20 text-[#ffe066]"
+                      : "border-white/15 bg-white/5 text-purple-200"
                   }`}
                 >
-                  <Gavel className="h-3.5 w-3.5" />
-                  <span>وضع الحكم: {referee ? "مفعّل ✓" : "متوقف"}</span>
+                  <Gavel className="h-4 w-4" />
+                  <span>وضع الحكم: {referee ? "شغّال ✓" : "مطفأ"}</span>
                 </button>
               </>
             )}
@@ -422,30 +481,30 @@ function SetupScreen() {
             variant="ghost"
             size="sm"
             onClick={() => setShowRules((v) => !v)}
-            className="gap-1.5 text-xs font-bold text-muted-foreground hover:text-gold"
+            className="gap-1.5 rounded-full bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
           >
             <Eye className="h-3.5 w-3.5" />
-            {showRules ? "إخفاء القوانين" : "كيف تلعب؟"}
+            {showRules ? "إخفاء شرح اللعبة" : "كيف نلعب؟"}
           </Button>
         </div>
 
         {showRules && (
-          <div className="mt-4 grid gap-3 border-t border-white/10 pt-4 md:grid-cols-2 animate-fade-in">
-            <div className="rounded-2xl border border-gold/30 bg-gold/5 p-4">
+          <div className="mt-4 grid gap-3 border-t border-white/15 pt-4 md:grid-cols-2 animate-fade-in">
+            <div className="rounded-2xl border-2 border-gold/40 bg-black/25 p-4">
               <div className="mb-2 flex items-center gap-2 font-black text-gold">
                 <Gavel className="h-4 w-4" /> المزاد الكبير
               </div>
-              <ol className="list-inside list-decimal space-y-1 text-xs leading-relaxed text-muted-foreground">
+              <ol className="list-inside list-decimal space-y-1 text-xs font-semibold leading-relaxed text-purple-100">
                 <li>اختر 4 إلى 6 فئات لتظهر لوحة النقاط (200 / 400 / 600).</li>
                 <li>زايدوا على عدد الإجابات؛ صاحب أعلى مزايدة يحاول تحقيق رقمه.</li>
                 <li>النجاح = نقاط كاملة، الفشل = نقاط للخصم.</li>
               </ol>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="mb-2 flex items-center gap-2 font-black text-foreground">
-                <Bolt className="h-4 w-4 text-gold" /> التحدي السريع
+            <div className="rounded-2xl border-2 border-white/15 bg-black/25 p-4">
+              <div className="mb-2 flex items-center gap-2 font-black text-sky-300">
+                <Bolt className="h-4 w-4" /> التحدي السريع
               </div>
-              <ol className="list-inside list-decimal space-y-1 text-xs leading-relaxed text-muted-foreground">
+              <ol className="list-inside list-decimal space-y-1 text-xs font-semibold leading-relaxed text-purple-100">
                 <li>5 أسئلة سريعة لكل فئة بدون مزايدة.</li>
                 <li>30 ثانية لذكر أكبر عدد من الإجابات الصحيحة.</li>
                 <li>احصد 200 / 400 / 600 نقطة حسب أدائكم.</li>
@@ -455,13 +514,13 @@ function SetupScreen() {
         )}
       </section>
 
-      {/* SYMMETRICAL 4x2 CATEGORY ARENA GRID */}
-      <section className="rounded-3xl border border-gold/20 bg-card/85 p-6 shadow-gold">
+      {/* VIBRANT COLOR-CODED 3D CATEGORY TILES (Seen Jeem × Kahoot style!) */}
+      <section className="party-card rounded-[28px] p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-2xl font-black text-gold">اختر فئات التحدي</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              اختر من {minRequired} إلى {maxAllowed} فئات للبدء ({selected.length} / {maxAllowed} مختارة)
+            <h3 className="text-2xl font-black text-white">اختر فئات التحدي 🎯</h3>
+            <p className="mt-0.5 text-xs font-bold text-purple-200">
+              اختر من {minRequired} إلى {maxAllowed} فئات ({selected.length} / {maxAllowed} مختارة)
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -471,60 +530,69 @@ function SetupScreen() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setSelected([])}
-                className="text-xs text-muted-foreground hover:text-destructive"
+                className="rounded-full text-xs font-bold text-rose-300 hover:bg-rose-500/20"
               >
                 مسح الاختيار
               </Button>
             )}
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={pickRandomFour}
               disabled={allCats.length < 4}
-              className="gap-1.5 rounded-full border-gold/45 bg-gold/10 px-4 text-xs font-bold text-gold hover:bg-gold/20"
+              className="btn-3d-gold inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black disabled:opacity-40"
             >
               <Shuffle className="h-3.5 w-3.5" /> اختيار عشوائي (4 فئات)
-            </Button>
+            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {allCats.map((c) => {
             const on = selected.includes(c);
             const total = totals[c] ?? 0;
             const seen = seenByCat[c] ?? 0;
             const pct = total > 0 ? Math.min(100, Math.round((seen / total) * 100)) : 0;
             const disabled = !on && selected.length >= maxAllowed;
+            const theme = getCategoryTheme(c);
             return (
               <button
                 key={c}
                 onClick={() => toggleCat(c)}
                 disabled={disabled}
-                className={`group relative flex flex-col items-center justify-between gap-3 overflow-hidden rounded-2xl border-2 p-4 text-center transition-all hover-scale disabled:opacity-35 disabled:hover:scale-100 ${
-                  on
-                    ? "border-gold bg-gradient-to-b from-gold/25 via-gold/10 to-card shadow-gold"
-                    : "border-white/10 bg-white/[0.03] hover:border-gold/45 hover:bg-white/[0.06]"
-                }`}
+                style={{
+                  background: on
+                    ? `linear-gradient(180deg, ${theme.gradFrom} 0%, ${theme.gradTo} 100%)`
+                    : `linear-gradient(180deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.05) 100%)`,
+                  boxShadow: on
+                    ? `0 7px 0 ${theme.lip}, 0 14px 28px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.45)`
+                    : `0 6px 0 rgba(13,5,34,0.65), inset 0 2px 0 rgba(255,255,255,0.14)`,
+                  borderColor: on ? "#ffffff" : "rgba(255,255,255,0.16)",
+                }}
+                className="group relative flex flex-col items-center justify-between gap-3 rounded-3xl border-2 p-5 text-center transition-all hover:-translate-y-1 active:translate-y-1 disabled:opacity-35 disabled:hover:translate-y-0"
               >
                 {on && (
-                  <span className="absolute left-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[11px] font-black text-primary-foreground">
+                  <span className="absolute left-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-black text-[#1b0d3d] shadow-md">
                     ✓
                   </span>
                 )}
-                <CategoryIcon name={c} size={24} />
+                <div className={`transition-transform duration-200 group-hover:scale-110 ${on ? "scale-105" : ""}`}>
+                  <CategoryIcon name={c} size={26} />
+                </div>
                 <div>
-                  <div className={`text-sm font-black leading-snug ${on ? "text-gold" : "text-foreground"}`}>
+                  <div className="text-base font-black leading-snug text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]">
                     {c}
                   </div>
-                  <div className="mt-1 text-[11px] font-medium text-muted-foreground tabular-nums">
+                  <div className={`mt-1 text-xs font-bold tabular-nums ${on ? "text-white/95" : "text-purple-200/85"}`}>
                     {total} أسئلة · {pct}%
                   </div>
                 </div>
-                <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/25">
                   <div
-                    className="h-full rounded-full bg-gold transition-all duration-500"
-                    style={{ width: `${Math.max(pct, on ? 100 : 0)}%` }}
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${Math.max(pct, on ? 100 : 12)}%`,
+                      background: on ? "#ffffff" : theme.gradFrom,
+                    }}
                   />
                 </div>
               </button>
@@ -532,23 +600,23 @@ function SetupScreen() {
           })}
         </div>
 
-        {/* LAUNCH ACTION BAR */}
-        <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-gold/25 bg-background/70 p-4 sm:flex-row">
-          <div className="text-sm font-bold text-muted-foreground">
+        {/* CHUNKY 3D LAUNCH BAR */}
+        <div className="mt-7 flex flex-col items-center justify-between gap-4 rounded-3xl border-2 border-white/15 bg-black/25 p-5 sm:flex-row">
+          <div className="text-sm font-extrabold text-purple-100">
             {selected.length < minRequired ? (
-              <span>اختر <span className="text-gold">{minRequired - selected.length}</span> فئات إضافية لتفعيل زر البدء</span>
+              <span>باقي <span className="text-gold text-base">{minRequired - selected.length}</span> فئات عشان تبدأ الجولة!</span>
             ) : (
-              <span className="text-emerald-400">✓ جاهز للانطلاق — {selected.length} فئات مختارة ({mode === "classic" ? "المزاد الكبير" : "التحدي السريع"})</span>
+              <span className="text-[#6ee7b7]">🔥 كله جاهز — {selected.length} فئات مختارة ({mode === "classic" ? "المزاد الكبير" : "التحدي السريع"})</span>
             )}
           </div>
-          <Button
-            onClick={start}
+          <button
+            onClick={startParty}
             disabled={selected.length < minRequired || selected.length > maxAllowed}
-            className="w-full sm:w-auto min-w-[220px] rounded-full bg-gold-gradient px-8 py-6 text-base font-black text-primary-foreground transition-all hover:opacity-95 hover-scale shadow-gold disabled:opacity-40"
+            className="btn-3d-emerald inline-flex w-full sm:w-auto min-w-[240px] items-center justify-center gap-2 rounded-2xl px-8 py-4 text-lg font-black disabled:opacity-40 disabled:pointer-events-none"
           >
-            <Play className="ml-2 h-5 w-5 fill-current" />
-            ابدأ المزاد الآن
-          </Button>
+            <Play className="h-5 w-5 fill-current" />
+            <span>ابدأ التحدي الآن!</span>
+          </button>
         </div>
       </section>
     </div>
@@ -596,44 +664,55 @@ function BoardScreen() {
     <div className="space-y-5 animate-fade-in">
       <ScoreBar />
 
-      <Card className="bg-card p-4 shadow-gold">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-bold text-gold">
-            دور <span className={turn === "A" ? "text-[var(--team-a)]" : "text-[var(--team-b)]"}>{turnTeam.name}</span> لاختيار الفئة
+      <div className="party-card rounded-[28px] p-5 md:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-black text-white">
+            دور <span style={{ color: turn === "A" ? "var(--team-a)" : "var(--team-b)" }}>{turnTeam.name}</span> لاختيار السؤال 🎯
           </h2>
-          <Button onClick={switchTurn} variant="outline" size="sm" className="gap-2 hover-scale">
+          <Button onClick={switchTurn} variant="outline" size="sm" className="gap-2 rounded-full border-white/20 bg-white/10 font-bold text-white hover:bg-white/20">
             <Repeat className="h-4 w-4" /> تبديل الدور
           </Button>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
           {selectedCategories.map((c) => {
             const total = totals[c] ?? 0;
             const seen = seenByCat[c] ?? 0;
             const pct = total > 0 ? Math.min(100, Math.round((seen / total) * 100)) : 0;
-            const complete = pct >= 100;
+            const theme = getCategoryTheme(c);
             return (
-              <div key={c} className="rounded-xl border border-border bg-background/40 p-4 transition-all hover:border-gold/50 hover:shadow-gold">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <CategoryIcon name={c} size={18} />
-                    <div className="text-base font-black text-foreground truncate">{c}</div>
+              <div
+                key={c}
+                className="overflow-hidden rounded-3xl border-2 border-white/15 bg-black/25"
+                style={{ boxShadow: `0 8px 0 rgba(12,5,32,0.55)` }}
+              >
+                <div
+                  className="flex items-center justify-between gap-2 px-4 py-3"
+                  style={{
+                    background: `linear-gradient(90deg, ${theme.gradFrom}, ${theme.gradTo})`,
+                    boxShadow: `inset 0 2px 0 rgba(255,255,255,0.3)`,
+                  }}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-xl">{theme.emoji}</span>
+                    <div className="text-lg font-black text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.3)] truncate">{c}</div>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${complete ? "bg-gold-gradient text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
-                    {complete ? "مكتمل ✓" : `${pct}%`}
+                  <span className="shrink-0 rounded-full bg-black/25 px-2.5 py-0.5 text-xs font-black text-white">
+                    {pct}%
                   </span>
                 </div>
-                <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-                  <div className="h-full bg-gold-gradient transition-all duration-700" style={{ width: `${pct}%` }} />
-                </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5 p-4">
                   {([200, 400, 600] as Difficulty[]).map((d) => (
-                    <div key={d} className="grid grid-cols-2 gap-2">
+                    <div key={d} className="grid grid-cols-2 gap-3">
                       {([0, 1] as const).map((slot) => {
                         const taken = isTaken(c, d, slot);
-                        const slotColor = slot === 0 ? "var(--team-a)" : "var(--team-b)";
-                        const teamLabel = slot === 0 ? teamA.name : teamB.name;
+                        const isA = slot === 0;
+                        const grad = isA
+                          ? "linear-gradient(180deg, #ff5c7c 0%, #e11d48 100%)"
+                          : "linear-gradient(180deg, #22d3ee 0%, #0284c7 100%)";
+                        const lip = isA ? "#9f1239" : "#075985";
+                        const teamLabel = isA ? teamA.name : teamB.name;
                         return (
                           <button
                             key={slot}
@@ -644,15 +723,14 @@ function BoardScreen() {
                               taken
                                 ? undefined
                                 : {
-                                    borderColor: slotColor,
-                                    backgroundImage: `linear-gradient(135deg, color-mix(in oklab, ${slotColor} 75%, white 5%), ${slotColor}, color-mix(in oklab, ${slotColor} 70%, black 20%))`,
-                                    boxShadow: `0 8px 24px -8px color-mix(in oklab, ${slotColor} 60%, transparent)`,
+                                    background: grad,
+                                    boxShadow: `0 5px 0 ${lip}, inset 0 2px 0 rgba(255,255,255,0.35)`,
                                   }
                             }
-                            className={`rounded-lg border-2 py-2.5 text-base font-black transition-all ${
+                            className={`rounded-2xl py-3 text-lg font-black tracking-wide transition-all ${
                               taken
-                                ? "cursor-not-allowed border-muted bg-muted/30 text-muted-foreground line-through"
-                                : "text-white hover:scale-105 active:scale-95"
+                                ? "cursor-not-allowed border-2 border-white/10 bg-white/5 text-white/30 line-through"
+                                : "text-white hover:-translate-y-0.5 active:translate-y-1"
                             }`}
                           >
                             {d}
@@ -666,7 +744,7 @@ function BoardScreen() {
             );
           })}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

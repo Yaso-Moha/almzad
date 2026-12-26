@@ -2,15 +2,15 @@
 @source "../src";
 @import "tw-animate-css";
 
-/* المزاد - Premium gold/navy game-show theme */
+/* المزاد — Vibrant Arabic Party Game Theme (Seen Jeem × Kahoot × Jackbox inspired) */
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 14px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -36,144 +36,143 @@
   --color-navy-deep: var(--navy-deep);
   --color-team-a: var(--team-a);
   --color-team-b: var(--team-b);
-  --font-display: "Tajawal", "Cairo", system-ui, sans-serif;
+  --font-display: "Cairo", "Tajawal", system-ui, sans-serif;
 }
 
 :root {
-  --radius: 0.85rem;
+  --radius: 1rem;
 
-  /* Cinema Obsidian & Radiant Gold Arabic Game-Show Palette */
-  --background: oklch(0.13 0.032 262);            /* deep obsidian navy */
-  --foreground: oklch(0.97 0.015 88);             /* warm ivory */
-  --navy-deep: oklch(0.09 0.03 262);
-  --card: oklch(0.18 0.038 262);                  /* elevated glass navy */
-  --card-foreground: oklch(0.97 0.015 88);
-  --popover: oklch(0.18 0.038 262);
-  --popover-foreground: oklch(0.97 0.015 88);
+  /* Vibrant Royal Violet / Electric Arcade Party Palette */
+  --background: #1b0d3d;
+  --foreground: #ffffff;
+  --navy-deep: #12082b;
+  --card: #281459;
+  --card-foreground: #ffffff;
+  --popover: #2b1660;
+  --popover-foreground: #ffffff;
 
-  --primary: oklch(0.80 0.145 84);                /* radiant gold */
-  --primary-foreground: oklch(0.13 0.032 262);
-  --gold: oklch(0.83 0.15 86);
-  --gold-soft: oklch(0.91 0.09 88);
-  --gold-deep: oklch(0.62 0.16 74);
+  --primary: #ffd43b;
+  --primary-foreground: #1e0a45;
+  --gold: #ffd43b;
+  --gold-soft: #fff0a6;
+  --gold-deep: #f59f00;
 
-  --secondary: oklch(0.23 0.042 262);
-  --secondary-foreground: oklch(0.97 0.015 88);
-  --muted: oklch(0.22 0.035 262);
-  --muted-foreground: oklch(0.73 0.025 88);
-  --accent: oklch(0.28 0.055 262);
-  --accent-foreground: oklch(0.97 0.015 88);
+  --secondary: #371c78;
+  --secondary-foreground: #ffffff;
+  --muted: #331970;
+  --muted-foreground: #cfc4f0;
+  --accent: #442294;
+  --accent-foreground: #ffffff;
 
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
+  --destructive: #ff4d6d;
+  --destructive-foreground: #ffffff;
 
-  --border: oklch(0.29 0.04 262);
-  --input: oklch(0.24 0.038 262);
-  --ring: oklch(0.80 0.145 84);
+  --border: rgba(255, 255, 255, 0.16);
+  --input: #1f0f47;
+  --ring: #ffd43b;
 
-  --team-a: oklch(0.66 0.21 24);                  /* ruby red */
-  --team-b: oklch(0.66 0.18 242);                 /* royal sapphire */
-}
-
-.dark {
-  /* Same palette - already dark */
-  --background: oklch(0.18 0.04 265);
-  --foreground: oklch(0.97 0.02 90);
+  --team-a: #ff476f;   /* Coral-Ruby Pop */
+  --team-b: #00c2ff;   /* Electric Cyan Pop */
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
   }
-
   html {
     direction: rtl;
   }
-
   body {
-    background-color: var(--color-background);
+    background-color: #190c3a;
     color: var(--color-foreground);
     font-family: var(--font-display);
     background-image:
-      radial-gradient(circle at 20% 0%, color-mix(in oklab, var(--gold-deep) 18%, transparent), transparent 40%),
-      radial-gradient(circle at 80% 100%, color-mix(in oklab, var(--gold-deep) 12%, transparent), transparent 40%);
+      radial-gradient(circle at 18% 12%, rgba(255, 71, 111, 0.24), transparent 36%),
+      radial-gradient(circle at 82% 14%, rgba(0, 194, 255, 0.22), transparent 36%),
+      radial-gradient(circle at 50% 95%, rgba(255, 212, 59, 0.18), transparent 42%),
+      radial-gradient(rgba(255, 255, 255, 0.06) 1.5px, transparent 1.5px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
     background-attachment: fixed;
     min-height: 100vh;
   }
 }
 
-/* Premium utilities */
+/* Tactile 3D Arcade Button Utilities */
+@utility btn-3d-gold {
+  background: linear-gradient(180deg, #ffe066 0%, #ffc41f 100%);
+  color: #1e0a45;
+  box-shadow: 0 6px 0 #c98300, 0 12px 28px rgba(255, 196, 31, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+  &:hover { filter: brightness(1.05); transform: translateY(-2px); box-shadow: 0 8px 0 #c98300, 0 16px 32px rgba(255, 196, 31, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.65); }
+  &:active { transform: translateY(4px); box-shadow: 0 2px 0 #c98300, inset 0 2px 0 rgba(255, 255, 255, 0.4); }
+}
+
+@utility btn-3d-emerald {
+  background: linear-gradient(180deg, #2ee59d 0%, #10b981 100%);
+  color: #052e20;
+  box-shadow: 0 6px 0 #047857, 0 12px 28px rgba(16, 185, 129, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+  &:hover { filter: brightness(1.06); transform: translateY(-2px); box-shadow: 0 8px 0 #047857, 0 16px 32px rgba(16, 185, 129, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.55); }
+  &:active { transform: translateY(4px); box-shadow: 0 2px 0 #047857; }
+}
+
+@utility party-card {
+  background: linear-gradient(180deg, rgba(54, 28, 120, 0.92) 0%, rgba(36, 17, 84, 0.95) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 0 rgba(13, 5, 34, 0.55), 0 20px 45px rgba(0, 0, 0, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.18);
+}
+
 @utility text-gold {
   color: var(--gold);
 }
 
 @utility bg-gold-gradient {
-  background-image: linear-gradient(135deg, var(--gold-soft), var(--gold), var(--gold-deep));
+  background-image: linear-gradient(180deg, #ffe066, #ffc41f, #f59f00);
 }
 
 @utility text-gold-gradient {
-  background-image: linear-gradient(135deg, var(--gold-soft), var(--gold), var(--gold-deep));
+  background-image: linear-gradient(180deg, #fff3b0, #ffd43b, #ff9f1c);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 @utility shadow-gold {
-  box-shadow: 0 10px 40px -10px color-mix(in oklab, var(--gold) 50%, transparent),
-              0 0 0 1px color-mix(in oklab, var(--gold) 30%, transparent);
+  box-shadow: 0 8px 0 rgba(16, 6, 40, 0.5), 0 14px 36px rgba(255, 212, 59, 0.2);
 }
 
 @utility shadow-gold-lg {
-  box-shadow: 0 20px 60px -10px color-mix(in oklab, var(--gold) 60%, transparent),
-              0 0 0 1px color-mix(in oklab, var(--gold) 40%, transparent),
-              inset 0 1px 0 color-mix(in oklab, white 20%, transparent);
+  box-shadow: 0 10px 0 rgba(16, 6, 40, 0.6), 0 22px 54px rgba(255, 212, 59, 0.25);
 }
 
 @utility ring-gold {
-  box-shadow: 0 0 0 2px var(--gold), 0 0 24px color-mix(in oklab, var(--gold) 60%, transparent);
+  box-shadow: 0 0 0 3px #ffd43b, 0 0 28px rgba(255, 212, 59, 0.6);
 }
 
 @keyframes pulse-gold {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--gold) 70%, transparent); }
-  50% { box-shadow: 0 0 0 16px color-mix(in oklab, var(--gold) 0%, transparent); }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-@keyframes confetti-fall {
-  0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
-}
-
-@utility animate-pulse-gold {
-  animation: pulse-gold 1.6s ease-out infinite;
-}
-
-@utility animate-shimmer {
-  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold) 30%, transparent), transparent);
-  background-size: 200% 100%;
-  animation: shimmer 2.5s linear infinite;
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 212, 59, 0.75); }
+  50% { box-shadow: 0 0 0 16px rgba(255, 212, 59, 0); }
 }
 
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@utility animate-pulse-gold {
+  animation: pulse-gold 1.5s ease-out infinite;
 }
 
 @utility animate-fade-in {
-  animation: fade-in 0.35s ease-out both;
+  animation: fade-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @utility hover-scale {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  &:hover { transform: scale(1.03); }
-  &:active { transform: scale(0.97); }
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+  &:hover { transform: translateY(-2px) scale(1.02); }
+  &:active { transform: translateY(3px) scale(0.98); }
 }
 
-/* Hide scrollbars but keep scroll functionality with mobile momentum */
 @utility scrollbar-hidden {
   scrollbar-width: none;
   -ms-overflow-style: none;
