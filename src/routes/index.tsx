@@ -285,167 +285,246 @@ function SetupScreen() {
     setupGame({ mode, teamAName: teamA, teamBName: teamB, categories: selected, refereeMode: referee, powerUpsEnabled });
   };
 
+  const [showRules, setShowRules] = useState(false);
+
   return (
-    <div className="grid gap-6 lg:grid-cols-2 animate-fade-in">
-      <div className="flex flex-col gap-6">
-      <Card className="bg-card p-6 shadow-gold">
-        <h2 className="mb-1 flex items-center gap-2 text-2xl font-bold text-gold">
-          <Sparkles className="h-6 w-6" /> إعداد اللعبة
-        </h2>
-        <p className="mb-5 text-sm text-muted-foreground">اختر نمط اللعبة، أسماء الفرق، ثم الفئات.</p>
-
-        {/* Mode picker */}
-        <div className="mb-5 grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => setMode("classic")}
-            className={`rounded-xl border-2 p-4 text-right transition-all hover-scale ${
-              mode === "classic" ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-secondary hover:border-gold/50"
-            }`}
-          >
-            <div className="mb-1 flex items-center gap-2 font-black">
-              <Gavel className="h-5 w-5" /> المزاد الكبير
+    <div className="space-y-6 animate-fade-in pb-10">
+      {/* HERO STUDIO STAGE BANNER */}
+      <section className="relative overflow-hidden rounded-3xl border border-gold/25 bg-gradient-to-br from-[#131b31] via-[#0c1222] to-[#080c17] p-6 md:p-8 shadow-gold-lg">
+        <div
+          className="pointer-events-none absolute -top-24 left-1/2 h-56 w-[520px] -translate-x-1/2 rounded-full opacity-25 blur-3xl"
+          style={{ background: "radial-gradient(circle, #f3c86b 0%, transparent 70%)" }}
+        />
+        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-gold/35 bg-gold/10 px-3.5 py-1 text-xs font-bold text-gold">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>ساحة التحدي التفاعلية · {Object.values(totals).reduce((a, b) => a + b, 0) || 48} سؤال جاهز</span>
             </div>
-            <div className="text-xs opacity-90">النمط الكلاسيكي: لوحة فئات × صعوبات + مزايدة وقوى خاصة.</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("lightning")}
-            className={`rounded-xl border-2 p-4 text-right transition-all hover-scale ${
-              mode === "lightning" ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-secondary hover:border-gold/50"
-            }`}
-          >
-            <div className="mb-1 flex items-center gap-2 font-black">
-              <Bolt className="h-5 w-5" /> التحدي السريع
-            </div>
-            <div className="text-xs opacity-90">من 4 إلى 6 فئات، 5 أسئلة لكل فئة، 30 ثانية، أنتم تحددون: 200/400/600.</div>
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label className="text-foreground">اسم الفريق الأول</Label>
-              <Input value={teamA} onChange={(e) => setTeamA(e.target.value)} className="mt-1 bg-background" />
-            </div>
-            <div>
-              <Label className="text-foreground">اسم الفريق الثاني</Label>
-              <Input value={teamB} onChange={(e) => setTeamB(e.target.value)} className="mt-1 bg-background" />
-            </div>
+            <h2 className="text-3xl font-black tracking-tight text-foreground md:text-4xl">
+              جاهز تدخل <span className="text-gold-gradient">المَزاد الكبير</span>؟
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
+              زايد بعدد الإجابات اللي يقدر فريقك يجيبها، استخدم القدرات الخاصة في اللحظة الحاسمة، واخطف النقاط من خصمك.
+            </p>
           </div>
 
-          {mode === "classic" && (
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setPowerUpsEnabled((v) => !v)}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
-                  powerUpsEnabled ? "border-gold/70 bg-gold/10 text-gold" : "border-border bg-secondary/50 text-muted-foreground"
-                }`}
-              >
-                <span className="flex items-center gap-1.5"><Zap className="h-4 w-4" /> القدرات الخاصة</span>
-                <span>{powerUpsEnabled ? "مفعّل ✓" : "متوقف"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setReferee((v) => !v)}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
-                  referee ? "border-gold/70 bg-gold/10 text-gold" : "border-border bg-secondary/50 text-muted-foreground"
-                }`}
-              >
-                <span className="flex items-center gap-1.5"><Gavel className="h-4 w-4" /> وضع الحكم</span>
-                <span>{referee ? "مفعّل ✓" : "متوقف"}</span>
-              </button>
+          {/* Segmented Studio Mode Switcher */}
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => setMode("classic")}
+              className={`group flex items-start gap-3 rounded-2xl border-2 px-5 py-4 text-right transition-all hover-scale ${
+                mode === "classic"
+                  ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold"
+                  : "border-white/10 bg-white/[0.04] text-foreground hover:border-gold/40"
+              }`}
+            >
+              <Gavel className="mt-0.5 h-5 w-5 shrink-0" />
+              <div>
+                <div className="font-black text-base">المزاد الكبير</div>
+                <div className={`text-xs mt-0.5 ${mode === "classic" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>
+                  مزايدة + 200/400/600 + قدرات
+                </div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("lightning")}
+              className={`group flex items-start gap-3 rounded-2xl border-2 px-5 py-4 text-right transition-all hover-scale ${
+                mode === "lightning"
+                  ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold"
+                  : "border-white/10 bg-white/[0.04] text-foreground hover:border-gold/40"
+              }`}
+            >
+              <Bolt className="mt-0.5 h-5 w-5 shrink-0" />
+              <div>
+                <div className="font-black text-base">التحدي السريع</div>
+                <div className={`text-xs mt-0.5 ${mode === "lightning" ? "text-primary-foreground/85" : "text-muted-foreground"}`}>
+                  30 ثانية حماس بدون مزايدة
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* TEAM VERSUS ARENA STRIP */}
+      <section className="rounded-3xl border border-white/10 bg-card/85 p-5 backdrop-blur-md">
+        <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
+          {/* Team A - Ruby Glow */}
+          <div className="rounded-2xl border border-red-500/35 bg-gradient-to-l from-red-500/15 to-transparent p-4">
+            <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-red-400">
+              <span>الفريق الأول</span>
+              <span className="rounded-full bg-red-500/20 px-2 py-0.5">TEAM A</span>
             </div>
-          )}
-        </div>
-      </Card>
-
-      <Card className="bg-card p-6 shadow-gold">
-        <h3 className="mb-3 flex items-center gap-2 text-xl font-bold text-gold">
-          <Sparkles className="h-5 w-5" /> كيف تلعب؟
-        </h3>
-
-        <div className={`mb-3 rounded-xl border-2 p-4 transition-all ${mode === "classic" ? "border-gold bg-gold/5 shadow-gold" : "border-border bg-secondary/40 opacity-70"}`}>
-          <div className="mb-2 flex items-center gap-2 font-black text-foreground">
-            <Gavel className="h-5 w-5 text-gold" /> المزاد الكبير
+            <Input
+              value={teamA}
+              onChange={(e) => setTeamA(e.target.value)}
+              className="border-red-500/30 bg-background/80 text-base font-black text-foreground focus-visible:ring-red-400"
+            />
           </div>
-          <ol className="list-inside list-decimal space-y-1.5 text-sm leading-relaxed text-muted-foreground">
-            <li>اختاروا من 4 إلى 6 فئات. تظهر لوحة فيها كل فئة × ثلاث صعوبات (200 / 400 / 600).</li>
-            <li>الفريق صاحب الدور يختار خانة. تُكشف صعوبة السؤال فقط، ثم تبدأ <span className="font-bold text-gold">المزايدة</span>: كل فريق يقول كم إجابة يستطيع ذكرها.</li>
-            <li>الفريق صاحب أعلى مزايدة يأخذ السؤال. إذا حقق العدد الذي وعد به → يربح نقاط الخانة كاملة. إذا فشل → الخصم يأخذ النقاط (نصفها إذا اقترب من الهدف، كاملة إذا كان بعيداً).</li>
-            <li>تستمر اللعبة حتى تُلعب جميع الخانات. الفريق الأعلى نقاطاً يفوز.</li>
-          </ol>
+
+          {/* Center VS Emblem */}
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-gold bg-gold-gradient text-sm font-black text-primary-foreground shadow-gold">
+            VS
+          </div>
+
+          {/* Team B - Royal Sapphire Glow */}
+          <div className="rounded-2xl border border-sky-500/35 bg-gradient-to-r from-sky-500/15 to-transparent p-4">
+            <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-sky-400">
+              <span>الفريق الثاني</span>
+              <span className="rounded-full bg-sky-500/20 px-2 py-0.5">TEAM B</span>
+            </div>
+            <Input
+              value={teamB}
+              onChange={(e) => setTeamB(e.target.value)}
+              className="border-sky-500/30 bg-background/80 text-base font-black text-foreground focus-visible:ring-sky-400"
+            />
+          </div>
         </div>
 
-        <div className={`rounded-xl border-2 p-4 transition-all ${mode === "lightning" ? "border-gold bg-gold/5 shadow-gold" : "border-border bg-secondary/40 opacity-70"}`}>
-          <div className="mb-2 flex items-center gap-2 font-black text-foreground">
-            <Bolt className="h-5 w-5 text-gold" /> التحدي السريع
+        {/* Power-Ups, Referee & Rules Bar */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === "classic" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPowerUpsEnabled((v) => !v)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-all ${
+                    powerUpsEnabled
+                      ? "border-gold/70 bg-gold/15 text-gold shadow-sm"
+                      : "border-white/10 bg-white/[0.04] text-muted-foreground"
+                  }`}
+                >
+                  <Zap className="h-3.5 w-3.5" />
+                  <span>القدرات الخاصة: {powerUpsEnabled ? "مفعّلة ✓" : "متوقفة"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReferee((v) => !v)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-all ${
+                    referee
+                      ? "border-gold/70 bg-gold/15 text-gold shadow-sm"
+                      : "border-white/10 bg-white/[0.04] text-muted-foreground"
+                  }`}
+                >
+                  <Gavel className="h-3.5 w-3.5" />
+                  <span>وضع الحكم: {referee ? "مفعّل ✓" : "متوقف"}</span>
+                </button>
+              </>
+            )}
           </div>
-          <ol className="list-inside list-decimal space-y-1.5 text-sm leading-relaxed text-muted-foreground">
-            <li>اختاروا من 4 إلى 6 فئات. لكل فئة 5 أسئلة سريعة (أسئلة دسمة بأكثر من 30 إجابة صحيحة).</li>
-            <li>الفريق صاحب الدور يختار فئة. عندكم <span className="font-bold text-gold">30 ثانية</span> لذكر أكبر عدد ممكن من الإجابات.</li>
-            <li>بعد الوقت، تختارون النقاط حسب أدائكم: <span className="font-bold">200</span> (جيد) / <span className="font-bold">400</span> (ممتاز) / <span className="font-bold">600</span> (مذهل) — أو صفر إذا فشلتم.</li>
-            <li>يتبادل الفريقان الأدوار. عند انتهاء جميع الأسئلة، الأعلى نقاطاً يفوز.</li>
-          </ol>
-        </div>
-      </Card>
-      </div>
-      <Card className="bg-card p-6 shadow-gold">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-2xl font-bold text-gold">اختر الفئات</h2>
+
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            onClick={pickRandomFour}
-            disabled={allCats.length < 4}
-            className="gap-1.5 border-gold/40 text-xs font-bold text-gold hover:bg-gold/10"
+            onClick={() => setShowRules((v) => !v)}
+            className="gap-1.5 text-xs font-bold text-muted-foreground hover:text-gold"
           >
-            <Shuffle className="h-3.5 w-3.5" /> اختيار عشوائي سريع
+            <Eye className="h-3.5 w-3.5" />
+            {showRules ? "إخفاء القوانين" : "كيف تلعب؟"}
           </Button>
         </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          اختر من {minRequired} إلى {maxAllowed} فئات ({selected.length} مختارة)
-        </p>
-        <div className="scrollbar-hidden grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto overflow-x-hidden touch-pan-y p-1.5 sm:grid-cols-3">
+
+        {showRules && (
+          <div className="mt-4 grid gap-3 border-t border-white/10 pt-4 md:grid-cols-2 animate-fade-in">
+            <div className="rounded-2xl border border-gold/30 bg-gold/5 p-4">
+              <div className="mb-2 flex items-center gap-2 font-black text-gold">
+                <Gavel className="h-4 w-4" /> المزاد الكبير
+              </div>
+              <ol className="list-inside list-decimal space-y-1 text-xs leading-relaxed text-muted-foreground">
+                <li>اختر 4 إلى 6 فئات لتظهر لوحة النقاط (200 / 400 / 600).</li>
+                <li>زايدوا على عدد الإجابات؛ صاحب أعلى مزايدة يحاول تحقيق رقمه.</li>
+                <li>النجاح = نقاط كاملة، الفشل = نقاط للخصم.</li>
+              </ol>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="mb-2 flex items-center gap-2 font-black text-foreground">
+                <Bolt className="h-4 w-4 text-gold" /> التحدي السريع
+              </div>
+              <ol className="list-inside list-decimal space-y-1 text-xs leading-relaxed text-muted-foreground">
+                <li>5 أسئلة سريعة لكل فئة بدون مزايدة.</li>
+                <li>30 ثانية لذكر أكبر عدد من الإجابات الصحيحة.</li>
+                <li>احصد 200 / 400 / 600 نقطة حسب أدائكم.</li>
+              </ol>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* SYMMETRICAL 4x2 CATEGORY ARENA GRID */}
+      <section className="rounded-3xl border border-gold/20 bg-card/85 p-6 shadow-gold">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-2xl font-black text-gold">اختر فئات التحدي</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              اختر من {minRequired} إلى {maxAllowed} فئات للبدء ({selected.length} / {maxAllowed} مختارة)
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {selected.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelected([])}
+                className="text-xs text-muted-foreground hover:text-destructive"
+              >
+                مسح الاختيار
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={pickRandomFour}
+              disabled={allCats.length < 4}
+              className="gap-1.5 rounded-full border-gold/45 bg-gold/10 px-4 text-xs font-bold text-gold hover:bg-gold/20"
+            >
+              <Shuffle className="h-3.5 w-3.5" /> اختيار عشوائي (4 فئات)
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {allCats.map((c) => {
             const on = selected.includes(c);
             const total = totals[c] ?? 0;
             const seen = seenByCat[c] ?? 0;
             const pct = total > 0 ? Math.min(100, Math.round((seen / total) * 100)) : 0;
-            const complete = pct >= 100;
             const disabled = !on && selected.length >= maxAllowed;
             return (
               <button
                 key={c}
                 onClick={() => toggleCat(c)}
                 disabled={disabled}
-                className={`relative overflow-hidden rounded-lg border p-3 text-sm font-bold transition-all hover-scale disabled:opacity-40 disabled:hover:scale-100 ${
-                  on ? "border-gold bg-gold-gradient text-primary-foreground shadow-gold" : "border-border bg-secondary text-foreground hover:border-gold/50"
+                className={`group relative flex flex-col items-center justify-between gap-3 overflow-hidden rounded-2xl border-2 p-4 text-center transition-all hover-scale disabled:opacity-35 disabled:hover:scale-100 ${
+                  on
+                    ? "border-gold bg-gradient-to-b from-gold/25 via-gold/10 to-card shadow-gold"
+                    : "border-white/10 bg-white/[0.03] hover:border-gold/45 hover:bg-white/[0.06]"
                 }`}
               >
-                <div className="flex flex-col items-center gap-1.5">
-                  <CategoryIcon name={c} size={20} />
-                  <span className="leading-tight">{c}</span>
-                  <span className={`text-[10px] font-bold tabular-nums ${
-                    on ? "text-primary-foreground/95" : complete ? "text-gold" : "text-muted-foreground"
-                  }`}>
-                    {complete ? "مكتمل ✓" : `${pct}% مُستخدم`}
+                {on && (
+                  <span className="absolute left-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[11px] font-black text-primary-foreground">
+                    ✓
                   </span>
+                )}
+                <CategoryIcon name={c} size={24} />
+                <div>
+                  <div className={`text-sm font-black leading-snug ${on ? "text-gold" : "text-foreground"}`}>
+                    {c}
+                  </div>
+                  <div className="mt-1 text-[11px] font-medium text-muted-foreground tabular-nums">
+                    {total} أسئلة · {pct}%
+                  </div>
                 </div>
-                {/* Progress bar — high-contrast track + bar that's visible on both selected (gold) and unselected (dark) cards */}
-                <div
-                  className="absolute inset-x-1.5 bottom-1 h-1.5 overflow-hidden rounded-full"
-                  style={{ backgroundColor: on ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.10)" }}
-                >
+                <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{
-                      width: `${pct}%`,
-                      backgroundColor: on ? "#ffffff" : "var(--gold)",
-                      boxShadow: on ? "none" : "0 0 8px color-mix(in oklab, var(--gold) 70%, transparent)",
-                    }}
+                    className="h-full rounded-full bg-gold transition-all duration-500"
+                    style={{ width: `${Math.max(pct, on ? 100 : 0)}%` }}
                   />
                 </div>
               </button>
@@ -453,14 +532,25 @@ function SetupScreen() {
           })}
         </div>
 
-        <Button
-          onClick={start}
-          disabled={selected.length < minRequired || selected.length > maxAllowed}
-          className="mt-6 w-full bg-gold-gradient text-lg font-black text-primary-foreground transition-all hover:opacity-90 hover-scale shadow-gold disabled:opacity-50 disabled:hover:scale-100"
-        >
-          ابدأ اللعبة
-        </Button>
-      </Card>
+        {/* LAUNCH ACTION BAR */}
+        <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-gold/25 bg-background/70 p-4 sm:flex-row">
+          <div className="text-sm font-bold text-muted-foreground">
+            {selected.length < minRequired ? (
+              <span>اختر <span className="text-gold">{minRequired - selected.length}</span> فئات إضافية لتفعيل زر البدء</span>
+            ) : (
+              <span className="text-emerald-400">✓ جاهز للانطلاق — {selected.length} فئات مختارة ({mode === "classic" ? "المزاد الكبير" : "التحدي السريع"})</span>
+            )}
+          </div>
+          <Button
+            onClick={start}
+            disabled={selected.length < minRequired || selected.length > maxAllowed}
+            className="w-full sm:w-auto min-w-[220px] rounded-full bg-gold-gradient px-8 py-6 text-base font-black text-primary-foreground transition-all hover:opacity-95 hover-scale shadow-gold disabled:opacity-40"
+          >
+            <Play className="ml-2 h-5 w-5 fill-current" />
+            ابدأ المزاد الآن
+          </Button>
+        </div>
+      </section>
     </div>
   );
 }
