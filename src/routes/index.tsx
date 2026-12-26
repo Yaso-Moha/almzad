@@ -32,31 +32,34 @@ export const Route = createFileRoute("/")({
 });
 
 function GamePage() {
-  const navigate = useNavigate();
   const { user, loading } = useAuth();
   const phase = useGame((s) => s.phase);
   const exitMatch = useGame((s) => s.exitMatch);
   const [confirmEnd, setConfirmEnd] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth" });
-    if (user) prefetchQuestionData(user.id);
-  }, [user, loading, navigate]);
+    prefetchQuestionData(user?.id ?? null);
+  }, [user]);
 
-  if (loading || !user) {
+  if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="animate-pulse text-gold">جارٍ التحميل...</div>
+        <div className="animate-pulse text-gold text-lg font-bold">جارٍ تجهيز ساحة المزاد...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen px-4 py-6 md:px-8">
-      <header className="relative z-50 mx-auto mb-6 flex max-w-7xl items-center justify-between animate-fade-in">
+    <div className="min-h-screen px-4 py-5 md:px-8">
+      <header className="relative z-50 mx-auto mb-6 flex max-w-7xl items-center justify-between rounded-2xl border border-gold/20 bg-card/75 px-4 py-3 backdrop-blur-md shadow-gold animate-fade-in">
         <div className="flex items-center gap-3">
-          <Crown className="h-8 w-8 text-gold" />
-          <h1 className="text-3xl font-black text-gold-gradient md:text-4xl">المَزاد</h1>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-gradient text-primary-foreground shadow-gold">
+            <Crown className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-black leading-none text-gold-gradient md:text-3xl">المَزاد</h1>
+            <p className="mt-0.5 hidden text-[11px] font-medium text-muted-foreground sm:block">ساحة التحدي العربية · الإصدار 2.0</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {phase !== "setup" && phase !== "finished" && (
@@ -125,23 +128,24 @@ function UserMenu() {
   const [open, setOpen] = useState(false);
   const [confirmSeen, setConfirmSeen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  if (!user) return null;
-  const name = (user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "ضيف";
+  const name = user
+    ? ((user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "لاعب")
+    : "لاعب ضيف";
 
   const doResetSeen = async () => {
-    await resetSeenQuestions(user.id);
+    await resetSeenQuestions(user?.id ?? null);
     setOpen(false);
     setConfirmSeen(false);
     toast.success("تم مسح سجل الأسئلة المشاهدة بنجاح");
   };
 
   const doResetEverything = async () => {
-    await resetSeenQuestions(user.id);
+    await resetSeenQuestions(user?.id ?? null);
     clearMatchHistory();
     resetAll();
     setOpen(false);
     setConfirmReset(false);
-    toast.success("تمت تهيئة الحساب بالكامل ✓");
+    toast.success("تمت تهيئة الجلسة بالكامل ✓");
   };
 
   return (
@@ -162,9 +166,15 @@ function UserMenu() {
             <Trash2 className="h-4 w-4" /> تهيئة الحساب من جديد
           </button>
           <div className="my-1 border-t border-border" />
-          <button onClick={signOut} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm text-destructive hover:bg-destructive/10 transition-colors">
-            <LogOut className="h-4 w-4" /> تسجيل الخروج
-          </button>
+          {user ? (
+            <button onClick={signOut} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm text-destructive hover:bg-destructive/10 transition-colors">
+              <LogOut className="h-4 w-4" /> تسجيل الخروج
+            </button>
+          ) : (
+            <Link to="/auth" onClick={() => setOpen(false)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-right text-sm text-gold hover:bg-accent transition-colors">
+              <UserIcon className="h-4 w-4" /> تسجيل الدخول (اختياري)
+            </Link>
+          )}
         </div>
       )}
 
@@ -236,8 +246,8 @@ function SetupScreen() {
   const [mode, setMode] = useState<GameMode>("classic");
   const [teamA, setTeamA] = useState("الأسود");
   const [teamB, setTeamB] = useState("النسور");
-  const referee = false;
-  const powerUpsEnabled = false;
+  const [referee, setReferee] = useState(false);
+  const [powerUpsEnabled, setPowerUpsEnabled] = useState(true);
   const [allCats, setAllCats] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [totals, setTotals] = useState<Record<string, number>>({});
@@ -246,8 +256,13 @@ function SetupScreen() {
   useEffect(() => {
     listCategories().then(setAllCats);
     categoryTotals().then(setTotals);
-    if (user) userSeenByCategory(user.id).then(setSeenByCat);
+    userSeenByCategory(user?.id ?? null).then(setSeenByCat);
   }, [user]);
+
+  const pickRandomFour = () => {
+    const shuffled = [...allCats].sort(() => Math.random() - 0.5);
+    setSelected(shuffled.slice(0, 4));
+  };
 
   const minRequired = 4;
   const maxAllowed = 6;
@@ -318,6 +333,31 @@ function SetupScreen() {
               <Input value={teamB} onChange={(e) => setTeamB(e.target.value)} className="mt-1 bg-background" />
             </div>
           </div>
+
+          {mode === "classic" && (
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setPowerUpsEnabled((v) => !v)}
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                  powerUpsEnabled ? "border-gold/70 bg-gold/10 text-gold" : "border-border bg-secondary/50 text-muted-foreground"
+                }`}
+              >
+                <span className="flex items-center gap-1.5"><Zap className="h-4 w-4" /> القدرات الخاصة</span>
+                <span>{powerUpsEnabled ? "مفعّل ✓" : "متوقف"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setReferee((v) => !v)}
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                  referee ? "border-gold/70 bg-gold/10 text-gold" : "border-border bg-secondary/50 text-muted-foreground"
+                }`}
+              >
+                <span className="flex items-center gap-1.5"><Gavel className="h-4 w-4" /> وضع الحكم</span>
+                <span>{referee ? "مفعّل ✓" : "متوقف"}</span>
+              </button>
+            </div>
+          )}
         </div>
       </Card>
 
@@ -352,7 +392,19 @@ function SetupScreen() {
       </Card>
       </div>
       <Card className="bg-card p-6 shadow-gold">
-        <h2 className="mb-3 text-2xl font-bold text-gold">اختر الفئات</h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-2xl font-bold text-gold">اختر الفئات</h2>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={pickRandomFour}
+            disabled={allCats.length < 4}
+            className="gap-1.5 border-gold/40 text-xs font-bold text-gold hover:bg-gold/10"
+          >
+            <Shuffle className="h-3.5 w-3.5" /> اختيار عشوائي سريع
+          </Button>
+        </div>
         <p className="mb-4 text-sm text-muted-foreground">
           اختر من {minRequired} إلى {maxAllowed} فئات ({selected.length} مختارة)
         </p>

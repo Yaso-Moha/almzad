@@ -1,123 +1,41 @@
-# المزاد — Al-Mazad
+# المَزاد — Al-Mazad v2.0
 
 <div align="center">
 
-**لعبة تحدٍّ عربية جماعية بأسلوب المزاد — فريقان، ٢١ فئة، ومئات الأسئلة.**
+**لعبة تحدٍّ عربية جماعية بأسلوب المزاد — فريقان، فئات متنوعة، ومزايدة حماسية على الإجابات.**
 
-*An Arabic team trivia game with an auction-style bidding twist.*
+*An independent, full-featured Arabic team trivia game with an auction-style bidding twist.*
 
-[![Live Demo](https://img.shields.io/badge/Live-almzad.lovable.app-gold?style=for-the-badge)](https://almzad.lovable.app)
-[![Built with Lovable](https://img.shields.io/badge/Built%20with-Lovable-ff4d8d?style=for-the-badge)](https://lovable.dev)
+[![Live Demo](https://img.shields.io/badge/Live-GitHub%20Pages-d6b272?style=for-the-badge)](https://yaso-moha.github.io/almzad/)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=white)](https://react.dev)
-[![TanStack Start](https://img.shields.io/badge/TanStack-Start-ff4154?style=for-the-badge)](https://tanstack.com/start)
-[![Supabase](https://img.shields.io/badge/Backend-Supabase-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
+[![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
 </div>
 
 ---
 
-## 🎮 نبذة عن اللعبة / About
+## ✨ أبرز تحديثات الإصدار 2.0 / What's New in v2.0
 
-**المزاد** لعبة تحدٍّ ثقافية بين فريقين، تعتمد على المزايدة على الأسئلة قبل الإجابة. كل فريق يزايد بعدد الإجابات التي يستطيع ذكرها، والفائز بالمزاد يحاول تحقيق رهانه ليكسب النقاط.
-
-**Al-Mazad** is a two-team Arabic trivia game built around an auction mechanic. Teams bid on how many correct answers they can name — win the bid, hit the number, and take the points.
-
-## ✨ الميزات / Features
-
-- 🏆 **وضعان للعب** — المزاد الكبير (Classic) والتحدي السريع (Lightning)
-- 📚 **٢١ فئة** تغطي الرياضة، التاريخ، الجغرافيا، الأفلام، الطعام، والمزيد
-- ⚡ **قدرات خاصة** — مضاعفة النقاط، خصم، تجميد الخصم، وسرقة السؤال
-- 👨‍⚖️ **وضع الحكم** لإدارة النزاعات بين الفرق
-- 🎯 **منع تكرار الأسئلة** لكل مستخدم عبر قاعدة البيانات
-- 📊 **سجل المباريات** لحفظ نتائج آخر ٥٠ مباراة
-- 🛠️ **لوحة إدارة كاملة** لإضافة وتعديل الأسئلة (Classic + Lightning)
-- 🌙 **تصميم عربي أصيل** بألوان ذهبية-كحلية RTL
-
-## 🕹️ طريقة اللعب / How to Play
-
-### المزاد الكبير — Classic Mode
-1. اختر من ٤ إلى ٦ فئات
-2. الفرق تتناوب على اختيار الأسئلة من لوحة النقاط (٢٠٠ / ٤٠٠ / ٦٠٠)
-3. المزايدة على عدد الإجابات — الأعلى يكسب حق الإجابة
-4. تحقيق العدد المُزايَد عليه = النقاط كاملة، الفشل = نصف النقاط للخصم
-
-### التحدي السريع — Lightning Mode
-1. اختر من ٤ إلى ٦ فئات (٥ أسئلة لكل فئة، الحد الأدنى ٣٠ إجابة صحيحة)
-2. لا مزايدة — إجابة مباشرة تحت ضغط الوقت
-3. النقاط تُمنح حسب عدد الإجابات الصحيحة (٢٠٠ / ٤٠٠ / ٦٠٠)
-
-## 🧰 التقنيات / Tech Stack
-
-| Layer | Tech |
-|---|---|
-| Framework | **TanStack Start v1** (React 19 + SSR) |
-| Build | **Vite 7** |
-| Styling | **Tailwind CSS v4** with semantic design tokens |
-| Backend | **Supabase** (Postgres + Auth + RLS) |
-| State | **Zustand** with persistence |
-| Deploy | **Cloudflare Workers** (via Lovable) |
-| Language | **TypeScript** (strict) |
+- **استقلالية كاملة (100% Independent Build):** تم فصل المشروع بالكامل عن أي تبعيات خارجية وتحديثه إلى بنية Vite 7 + React 19 + TanStack Router قياسية مع نشر مباشر على GitHub Pages.
+- **لعب فوري بدون تسجيل إجباري (Instant Guest Play):** يمكن لأي زائر فتح الرابط والبدء فوراً، مع حفظ الأسئلة المشاهدة وسجل المباريات محلياً.
+- **بنك أسئلة عربي مدمج (Built-in Offline Arabic Bank):** 48 سؤالاً دسماً عبر 8 فئات عربية (السعودية والخليج، الرياضة، الجغرافيا، التاريخ، الأفلام والمسلسلات، التقنية والعلوم، الطعام والمطابخ، الثقافة العامة) تعمل تلقائياً حتى بدون اتصال قاعدة بيانات، مع دعم كامل لـ Supabase عند ضبط `.env`.
+- **تفعيل القدرات الخاصة ووضع الحكم:** إمكانية تفعيل `مضاعفة النقاط`، `خصم 2`، `تجميد الخصم`، `سرقة السؤال`، و`وضع الحكم` مباشرة من شاشة الإعداد، مع زر **اختيار عشوائي سريع**.
+- **تصميم ساحة تحدّي سينمائي (RTL):** ألوان كحلي عميق وذهبي مشع مع بطاقات زجاجية وتجربة سلسة على الجوال وسطح المكتب.
 
 ## 🚀 التشغيل محلياً / Local Development
 
 ```bash
-# Install dependencies
-bun install
-
-# Copy environment variables
-cp .env.example .env
-
-# Start dev server
-bun run dev
+npm install --legacy-peer-deps
+npm run dev
 ```
 
-Open [http://localhost:8080](http://localhost:8080).
-
-### Environment Variables
-
-```
-VITE_SUPABASE_URL=your-supabase-url
-VITE_SUPABASE_PUBLISHABLE_KEY=your-anon-key
-VITE_SUPABASE_PROJECT_ID=your-project-id
+Build production bundle:
+```bash
+npm run build
 ```
 
-## 📁 هيكل المشروع / Project Structure
-
-```
-src/
-├── routes/           # File-based routing (TanStack)
-│   ├── __root.tsx    # Root layout & metadata
-│   ├── index.tsx     # Home + setup + gameplay
-│   ├── admin.tsx     # Admin dashboard
-│   ├── auth.tsx      # Sign-in
-│   └── history.tsx   # Match history
-├── lib/
-│   ├── game-store.ts # Zustand game state
-│   ├── questions.ts  # Question fetching + caching
-│   └── ...
-├── integrations/
-│   └── supabase/     # Auto-generated Supabase client
-└── styles.css        # Tailwind + design tokens
-```
-
-## 🛡️ الأمان / Security
-
-- Row-Level Security (RLS) مفعّل على كل جداول قاعدة البيانات
-- الأدوار مخزّنة في جدول منفصل مع دالة `has_role` آمنة (SECURITY DEFINER)
-- مفاتيح `service_role` غير مكشوفة للمتصفح أبداً
-
-## 🤝 المساهمة / Contributing
-
-Pull requests welcome. للمشاكل أو الاقتراحات، افتح Issue.
-
-## 📄 الترخيص / License
-
-MIT © 2026
-
----
-
-<div align="center">
-
-**Built with ❤️ using [Lovable](https://lovable.dev)**
-
-</div>
+## 👤 Author
+**Yaseen Sharif** — AI & Software Engineer  
+- GitHub: [github.com/Yaso-Moha](https://github.com/Yaso-Moha)
+- LinkedIn: [linkedin.com/in/yaseen-sharif-aba6b339b](https://www.linkedin.com/in/yaseen-sharif-aba6b339b)
